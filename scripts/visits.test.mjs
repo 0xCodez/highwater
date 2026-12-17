@@ -31,6 +31,12 @@ test('hidden starts are deferred until visible on the official mirror',()=>{
   for(let i=0;i<2;i++)document.dispatchEvent(new Event('visibilitychange'));
   assert.deepEqual(names(),['pages-open.txt','pages-play.txt']);
   assert.ok(calls.every(([url])=>url.startsWith('https://highwater-jade.vercel.app/signals/')));
+  for (const [,init] of calls) {
+    assert.equal(init.mode,'no-cors');
+    assert.equal(init.redirect??'follow','follow');
+    assert.equal(init.credentials,'omit');
+    assert.equal(init.referrerPolicy,'no-referrer');
+  }
 });
 test('local, third-party, privacy, capture and automated visits stay silent',()=>{
   for(const args of [['https://example.org/'],['http://localhost/'],['https://0xcodez.github.io/'],

@@ -15,7 +15,9 @@ export function visitSignals(client=window) {
       const name=++sent===1?'open':'play';
       try {
         void client.fetch(base+name+'.txt',{credentials:'omit',referrerPolicy:'no-referrer',
-          mode:'no-cors',cache:'no-store',keepalive:true,redirect:'error'}).catch(()=>{});
+          mode:mirror?'no-cors':'same-origin',cache:'no-store',keepalive:true,
+          // A cross-origin opaque request requires the default follow behaviour.
+          redirect:mirror?'follow':'error'}).catch(()=>{});
       } catch { /* Disabled networking must leave the game playable. */ }
     }
     if(sent===2)page.removeEventListener('visibilitychange',send);
