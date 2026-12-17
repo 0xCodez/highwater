@@ -15,7 +15,7 @@ try {
     page.on('pageerror',e=>errors.push(e.message));
     page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
     const btn=name=>page.getByRole('button',{name,exact:true});
-    page.setDefaultTimeout(20000);
+    page.setDefaultTimeout(url?75000:20000);
     await page.goto(site);
     await btn('Trailer').click();
     const ready=async()=>page.waitForFunction(()=>{
@@ -36,7 +36,7 @@ try {
     await fits('.cinemaCommands button');
     await show();
     const labels=await page.locator('.chapters button:has(img)').evaluateAll(items=>items.map(i=>i.ariaLabel));
-    assert.ok(labels.length>=4);
+    assert.deepEqual(labels.slice(0,5),['Overture','The Sunwheel','Launch','Mallow','First Light']);
     for(const title of labels){
       await btn(title).click();
       await ready();
