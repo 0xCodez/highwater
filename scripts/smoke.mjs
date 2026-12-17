@@ -14,8 +14,8 @@ const issues=[];
 let browser;
 try {
   browser=await chromium.launch(options);
-  const page=await browser.newPage({viewport:{width:1280,height:720}});
-  page.setDefaultTimeout(software?120000:45000);
+  const page=await browser.newPage({viewport:software?{width:800,height:450}:{width:1280,height:720}});
+  page.setDefaultTimeout(software?210000:45000);
   page.on('pageerror',error=>issues.push(error.message));
   page.on('response',res=>{if(res.status()>=400)issues.push(res.status()+' '+res.url().split('?')[0])});
   page.on('console',message=>{if(message.type()==='error')issues.push(message.text().slice(0,270))});
@@ -25,6 +25,14 @@ try {
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await btn('Start journey').waitFor();
   await page.waitForFunction(()=>!document.querySelector('#startActions .primary').disabled);
+  if(software) {
+    // Exercise the shipped low-power preset on CPU-only runners. A mount
+    // animation needs several real rendered frames before it accepts input.
+    await btn('Settings').click();
+    await btn('Graphics').click();await btn('Graphics').click();
+    assert.match(await btn('Graphics').innerText(),/Performance/);
+    await page.keyboard.press('Escape');
+  }
   await btn('Stories').click();
   await page.locator('.listRow[aria-label="Mallow"]').click();
   await page.locator('.options .primary').click();
@@ -45,16 +53,20 @@ try {
   assert.equal(profile.qa,'undefined');assert.equal(profile.videos,0);
   await btn('Mount Mallow').waitFor();
   await btn('The hill dispatch · 26 coins').waitFor();
-  await btn('Mount Mallow').click();
+  if(software)await page.keyboard.press('e');
+  else await btn('Mount Mallow').click();
   await btn('Dismount').waitFor();
+  console.log('Mounted after '+(Date.now()-stamp)+' ms');
   await page.keyboard.down('w');
   await page.waitForTimeout(655);
   await page.keyboard.up('w');
-  await btn('Dismount').click();
+  if(software)await page.keyboard.press('e');
+  else await btn('Dismount').click();
   await btn('Dismount').waitFor({state:'hidden'});
   // A townsperson can offer a conversation as the rider steps off.
   // After the transition the on-foot attack and whistle are available again.
   await btn('Call Mallow').waitFor();
+  console.log('Dismounted after '+(Date.now()-stamp)+' ms');
   await page.keyboard.press('i');
   await page.locator('.listRow[aria-label="First flight"]').click();
   await page.locator('.options .primary').click();
