@@ -117,6 +117,8 @@ export async function lightScene(stage,manifest,data,small) {
     return material;
   }
   const opaque=finish(false),lucent=finish(true);
+  const gl=renderer.getContext();
+  opaque.alphaToCoverage=gl.getParameter(gl.SAMPLES)>1;
   const canopy=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.ShaderMaterial({
     vertexShader:skyVertex,fragmentShader:skyFragment,uniforms:state,depthWrite:false,depthTest:true,side:THREE.BackSide
   }));

@@ -1,8 +1,9 @@
-import {Color,Quaternion,Vector3} from 'three';
+import {Color,Matrix4,Quaternion,Vector3} from 'three';
 import {angleGap,bearing,clamp,color,DEG,ease,range,smooth,TAU,vec} from './field.js';
 import {command,originOf,pitch,roll,shift,stretch,turn} from './event-motion.js';
 import {HOLSTER} from './arms.js';
 import {posing} from './pose.js';
+import {handRig} from './combat-grip.js';
 
 const CUE={
   call:11.4,carrier:.583,swing:6.62,period:.864,drag:.813,reed:8.11,cycle:1.25,
@@ -21,6 +22,12 @@ const BOOK=[
 const line=new Vector3(),receiver=new Vector3(),goal=new Vector3();
 const dock=new Quaternion(),atEar=new Quaternion(),axis=new Vector3();
 const up=new Vector3(0,1,0);
+// The earpiece is 175 mm out from the pivot in authoring coordinates.
+// Its grille faces -Y. Aim that face inwards, keeping the grip clear of hair.
+const CALL={scale:.62,cup:[.175,-.083,0],ear:[.105,1.636,.042]};
+const rail=new Vector3(.151,.438,-.89).normalize();
+const fingers=new Vector3(1,0,0).cross(rail).normalize();
+const basis=new Matrix4(),outside=new Vector3(),transverse=new Vector3();
 const base=color('worklight'),cool=color('summer').lerp(color('glint'),.38);
 const fire=color('wax').lerp(base,.64);
 const oneShotNear=(source,at,limit)=>1-smooth(at.distanceTo(source),limit*.23,limit);
@@ -54,6 +61,7 @@ export function fieldDevices(world,api) {
   const clock={bell:-Infinity,reed:-Infinity,wire:-Infinity,gesture:-Infinity,wade:-Infinity};
   const gauge={start:-Infinity,cut:0,charge:1,pressure:1,meter:1,rate:0};
   const arms=posing(world.cast.lead);
+  const hold=handRig(world.cast.lead.model,1,arms.left);
   const sentinel=originOf(scenery,'HWOakSentinel');
   const cradle=originOf(scenery,'HWPhoneLead');
   const powers=uPower.value.map(()=>new Color());
@@ -144,7 +152,11 @@ export function fieldDevices(world,api) {
         api.stop('Ringer');
         if(settings.wire) {
           api.cue('Receiver',.84);
-          world.say('Mira · On the line','When you’ve found everyone and cleared the four trials, come to the Summer House. I’ll save you a seat.',8);
+          const progress=world.town?.progress;
+          const message=progress?.complete?'Ren left the record on again. Listen. Can you hear the needle turning?':
+            progress?.ready?'Four seals! I’ve lit the lanterns. Meet us at the Summer House at sunset.':
+            'When you’ve found everyone and cleared the four trials, come to the Summer House. I’ll save you a seat.';
+          world.say('Mira · On the line',message,8);
         } else {
           hangUp();
           api.cue('Mechanism',.52);
@@ -176,7 +188,7 @@ export function fieldDevices(world,api) {
     if(id==='book'&&settings.book)result.push(command('Turn page',()=>readPage(page+1),true));
     return result;
   }
-function ramp(name,target,seconds,dt) {
+  function ramp(name,target,seconds,dt) {
     const initial=level[name];
     const next=level[name]=clamp(initial+(target?dt:-dt)/seconds);
     return next!==initial||next>0&&next<1;
@@ -279,7 +291,7 @@ function ramp(name,target,seconds,dt) {
       scenery.each('HWOakSentinel',matrix=>turn(matrix,yaw));
     }
   }
-function phone(dt,t) {
+  function phone(dt,t) {
     if(!cradle||!centres.wire)return;
     const distance=actor.pos.distanceTo(centres.wire);
     if(!rang&&!settings.wire&&distance<5.11) {
@@ -295,16 +307,19 @@ function phone(dt,t) {
     const lift=smooth(level.receiver);
     uBeacon.value.z=lift;
     const c=Math.cos(actor.yaw),s=Math.sin(actor.yaw);
-    axis.set(-c*.89+s*.13,.438,-s*.89-c*.13).normalize();
-    atEar.setFromUnitVectors(line.set(1,0,0),axis);
+    axis.set(c*rail.z+s*rail.x,rail.y,s*rail.z-c*rail.x);
+    outside.set(s,0,-c).addScaledVector(axis,-rail.x).normalize();
+    transverse.crossVectors(axis,outside);
+    atEar.setFromRotationMatrix(basis.makeBasis(axis,outside,transverse));
     dock.identity().slerp(atEar,lift);
-    // The outer cup, rather than the centre pivot, belongs at the ear.
-    goal.set(actor.pos.x+.158*s+.105*c,actor.pos.y+1.574,actor.pos.z-.158*c+.105*s);
+    const [left,height,front]=CALL.ear;
+    goal.set(actor.pos.x+left*s+front*c,actor.pos.y+height,actor.pos.z-left*c+front*s);
+    goal.sub(line.fromArray(CALL.cup).multiplyScalar(CALL.scale).applyQuaternion(atEar));
     receiver.lerpVectors(centres.wire,goal,lift);
     receiver.y+=.114*Math.sin(lift*Math.PI);
     scenery.each('HWPhone',matrix=>{
       matrix.makeRotationFromQuaternion(dock);
-      stretch(matrix,.62,.62,.62);
+      stretch(matrix,CALL.scale,CALL.scale,CALL.scale);
       matrix.setPosition(receiver);
     });
     // The cast lead is a short vertical coil. Stretch only along its length.
@@ -334,6 +349,10 @@ function phone(dt,t) {
     model.worldToLocal(poseTarget);
     poseTarget.y=clamp(poseTarget.y,.86,1.69);
     if(poseTarget.z<0&&lift===0)return;
+    if(lift>.532) {
+      hold(poseTarget,rail,fingers,.96*smooth(lift,.532,.84),.624,-1.86,.932);
+      return;
+    }
     const hand=lift>0||poseTarget.x>=0||world.wheel?.equipped!==HOLSTER?1:-1;
     const solve=hand<0?arms.right:arms.left;
     solve(poseTarget.x,poseTarget.y,poseTarget.z,Math.max(lift,.9*reach),hand*.692,-1,-.53);

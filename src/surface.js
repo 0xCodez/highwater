@@ -1,3 +1,7 @@
+import {land} from './surface-land.js';
+import {finish} from './surface-finish.js';
+import {wind,leafColour} from './surface-leaves.js';
+
 // Swatch ids and surface ids are supplied by the same measured material table as Unreal.
 const atmosphere=`
 uniform vec3 uSun;       // key colour times irradiance
@@ -75,7 +79,7 @@ export const worldVertex=`
 attribute vec4 dye;
 attribute float materialId;
 uniform float uClock;  // elapsed simulation time
-`+fields+player+`
+`+fields+player+wind+`
 void main() {
   mat4 toWorld=modelMatrix;
   #ifdef USE_INSTANCING
@@ -88,20 +92,16 @@ void main() {
   vec3 p=worldPosition.xyz;
   bool flower=(vFinish==MAT_Petals||vFinish==MAT_Wild||vFinish==MAT_Sedge||vFinish==MAT_Rush
       ||vFinish==MAT_ChimeGarden||vFinish==MAT_Blooms||vFinish==MAT_ChimeSeed);
-  if(flower||vFinish==MAT_Bough||vFinish==MAT_Spray||vFinish==MAT_Pennant||vFinish==MAT_Audience) {
-    float height=(vFinish==MAT_Rush?clamp(uv.y,0.,1.):dye.a);
+  if(flower||vFinish==MAT_Bough||vFinish==MAT_Spray) {
+    float height=vFinish==MAT_Rush?clamp(uv.y*toWorld[1].y,0.,1.):dye.a;
+    worldPosition.xyz+=branchMotion(p,height,!flower,uClock,uTraveller);
+  }
+  if(vFinish==MAT_Pennant||vFinish==MAT_Audience) {
     float wind=sin(uClock*1.68+dot(p.xz,vec2(.53,1.04)))+.54*sin(uClock*2.34+p.z*.68);
-    float branch=(vFinish==MAT_Bough||vFinish==MAT_Spray)?.071:.027;
-    worldPosition.xz+=height*wind*branch*vec2(1.,.34);
+    worldPosition.xz+=dye.a*wind*.027*vec2(1.,.34);
     if(vFinish==MAT_Audience) {
       float wave=dot(p.xz,vec2(.4467,.2512));
-      worldPosition.y+=height*height*.061*sin(wave*2.73+uClock*3.17+sin(wave*8.73));
-    }
-    vec2 away=p.xz-uTraveller.xz;
-    float tread=(1.-smoothstep(.065,.63,length(away)))*(1.-smoothstep(1.,1.79,abs(uTraveller.y-p.y)));
-    if(flower) {
-      worldPosition.xz+=normalize(away+vec2(.0001))*height*tread*.179;
-      worldPosition.y-=height*tread*.149;
+      worldPosition.y+=dye.a*dye.a*.061*sin(wave*2.73+uClock*3.17+sin(wave*8.73));
     }
   }
   if(vFinish==MAT_Pollen||vFinish==MAT_Ceremony||vFinish==MAT_AshCloud||vFinish==MAT_JetSteam||vFinish==MAT_Plume) {
@@ -158,31 +158,7 @@ vec3 angled(vec3 N, vec2 offset) {
   float gain=inversesqrt(max(1.e-10,max(dot(tangent,tangent),dot(bitangent,bitangent))));
   return normalize(N+gain*(tangent*offset.x-bitangent*offset.y));
 }
-vec3 pathSurface(vec4 dye,inout vec3 N,inout float gloss) {
-  vec3 grass=sampleInk(TEX_Meadow,.39);
-  vec3 lane=sampleInk(TEX_Grit,.298);
-  vec3 bed=sampleInk(TEX_Earth,.254);
-  vec3 stone=sampleInk(TEX_Slate,.135);
-  float worn=dot(sampleInk(TEX_Hay,.057),vec3(.72,1.4,.85));
-  float height=dot(grass,vec3(.25,.64,.11));
-  float grit=dot(lane,vec3(.73,1.4,.49));
-  float road=smoothstep(.17,.85,dye.r+.48*(grit-height));
-  float crag=smoothstep(.11,.84,dye.g+.19*(1.-height));
-  float earth=smoothstep(.06,.88,dye.b-.08*height);
-  float drift=clamp((dye.a-.24)*1.52+.17*worn,0.,1.);
-  vec3 field=grass*mix(vec3(.23,.43,.27),vec3(.48,.91,.396),drift);
-  vec3 dirt=mix(field,bed*vec3(.4,.52,.68),earth);
-  vec3 path=mix(mix(dirt,lane*vec3(.88,1.19,1.73),road),stone*vec3(.78,1.13,1.72),crag);
-  vec2 turf=mix(normalTile(TEX_Meadow,.39),normalTile(TEX_Earth,.254),earth);
-  vec2 bump=mix(mix(turf,normalTile(TEX_Grit,.298),road),normalTile(TEX_Slate,.135),crag);
-  float town=smoothstep(-45.,-27.,vTile.x)*(1.-smoothstep(40.,69.,vTile.x));
-  float edges=abs(vTile.y-.11*sin(vTile.x*.423)-.07*sin(vTile.x*.163));
-  float groove=abs(edges-(1.041+.169*sin(vTile.x*.167)))+.147*height-.064*grit;
-  float rain=town*road*(1.-smoothstep(.017,.419,groove))*(.28+.72*smoothstep(.36,.79,worn));
-  gloss=mix(.819,.169,rain);
-  N=angled(N,bump*(.72-.48*rain));
-  return path*clamp(.58+.43*drift+.37*worn,.61,1.28)*mix(vec3(1.),vec3(.36,.46,.53),rain);
-}
+`+land+finish+leafColour+`
 vec3 pond(vec3 dye,vec3 eye,inout vec3 N,inout float shine) {
   vec2 p=vPoint.xz;
   float t=uClock;
@@ -229,7 +205,8 @@ void main() {
   bool water=(id==MAT_Lake||id==MAT_Brook);
   bool distant=id>=FINISH_COUNT;
   int botanic=id==MAT_Bough?0:id==MAT_Spray?1:id==MAT_Sedge?2:id==MAT_Wild?3:-1;
-  bool green=(distant||botanic>=0||id==MAT_Petals||id==MAT_Sedge||id==MAT_Wild||id==MAT_Blooms||id==MAT_ChimeGarden||id==MAT_ChimeSeed||id==MAT_Rush);
+  float through=0.;
+  bool green=(distant||botanic>=0||id==MAT_Petals||id==MAT_Blooms||id==MAT_ChimeGarden||id==MAT_ChimeSeed||id==MAT_Rush);
   if(id==MAT_Soil||id==MAT_CutGround) {
     if(id==MAT_CutGround) {
       vec2 p=vTile-vec2(600.,336.);
@@ -239,35 +216,25 @@ void main() {
     }
     colour=pathSurface(vPigment,N,shine);
   } else if(id==MAT_Range) {
-    vec3 stone=sampleInk(TEX_Slate,2.31);
-    colour=mix(colour,stone*vec3(.86,1.,1.32),.24);
+    colour=rangeSurface(colour,N);
+    shine=.869;
   } else if(water) {
+    // The water sheet spans the excavated lift as well as the Reach.
+    // Trim only the inside of the watertight Blue Hatch sleeve.
+    if(abs(vPoint.y)<.13&&distance(vPoint.xz,vec2(538.,274.))<.935)discard;
     colour=pond(colour,eye,N,shine);
   } else if(green) {
     if(distant) {
-      vec4 foliage=texture(uTrees,vec3(vTile,float(id-FINISH_COUNT)));
-      if(foliage.a<.249)discard;
-      colour=pow(foliage.rgb,vec3(2.2))*.94;
-      N=normalize(vec3(vNormalW.x,1.47,vNormalW.z));
+      colour=canopy(texture(uTrees,vec3(vTile,float(id-FINISH_COUNT)),-.239),N,alpha);
+      through=.098;
     } else if(botanic>=0) {
-      vec4 blade=texture(uSprigs,vec3(vTile,float(botanic)));
-      bool low=botanic>1;
-      float shape=blade.a*(low?1.-smoothstep(.29,.487,abs(vTile.x-.5)):1.);
-      float cut=low?(botanic==3?.184:.245):.396;
-      float fade=mix(1.,low?.47:.46,smoothstep(3.,102.,distanceToEye));
-      if(shape<cut*fade)discard;
-      vec3 ink=pow(blade.rgb,vec3(2.2));
-      float tips=vPigment.a;
-      float freckles=dot(vPoint.xz,vec2(.37,1.26));
-      float shadowing=(.666+.234*tips+.137*sin(freckles)+.139*cos(vPoint.x*2.13));
-      vec3 body=colour*mix(vec3(.714,.874,.813),vec3(1.08,.94,.785),tips);
-      if(botanic==3)body=mix(vec3(.095,.174,.032),colour,smoothstep(.42,.73,ink.g));
-      float value=clamp(.173+1.66*ink.g,.213,1.34);
-      colour=body*value*shadowing;
-      colour*=mix(vec3(.87,1.,1.13),vec3(1.17,.971,.913),clamp((ink.r-ink.b)*3.61,0.,1.));
-      N=normalize(mix(vNormalW,vec3(0.,1.,0.),low?.716:.464)+.189*vec3(ink.r,ink.g-.13,ink.b));
-      float back=pow(max(0.,dot(uToward,-eye)),3.3);
-      emit+=colour*mix(.11,.205,tips)*(.87+back)*(1.-uNight*.66);
+      colour=sprig(botanic,colour,distanceToEye,N,through,alpha);
+    } else if(id==MAT_Rush) {
+      float blade=clamp(vTile.y,0.,1.);
+      float fold=1.-abs(2.*vTile.x-1.);
+      colour*=(.56+.473*blade)*(.934+.128*fold);
+      N=normalize(mix(vNormalW,vec3(0.,1.,0.),.632));
+      through=.189*blade;
     } else if(id==MAT_Blooms) {
       vec3 blades=sampleInk(TEX_Meadow,.94);
       vec3 loam=sampleInk(TEX_Earth,.681);
@@ -284,16 +251,7 @@ void main() {
     float pulse=distance(vPoint.xz,uWave.xy)-uWave.z*12.;
     emit+=uWave.w*colour*1.53*(1.-smoothstep(.3,2.74,abs(pulse)));
   } else if(uSwatch[id].a>=0.) {
-    vec4 finish=uCoat[id], pigment=uSwatch[id];
-    vec4 diffuse=texture(uAlbedo,vec3(vTile,pigment.w));
-    vec4 normalInfo=texture(uRelief,vec3(vTile,pigment.w));
-    vec3 tint=clamp(diffuse.rgb/pigment.rgb,vec3(.047),vec3(2.75));
-    colour*=mix(vec3(1.),tint,finish.w);
-    ao=mix(.29,1.,min(1.,diffuse.a+.07));
-    metal=finish.y*mix(.88,1.,normalInfo.w);
-    shine=clamp(finish.x+.331*(normalInfo.z-.66)+.092*(1.-diffuse.a),.097,.98);
-    vec2 bump=normalInfo.xy*2.-1.;
-    N=angled(N,bump*finish.z*.78);
+    colour=coatedSurface(id,colour,N,shine,metal,ao,distanceToEye);
   }
 
   if(id==MAT_Lamp||id==MAT_Glow||id==MAT_Cold||id==MAT_Airwave||id==MAT_Strike) {
@@ -382,6 +340,9 @@ void main() {
   float fresnel=pow(1.-nv,4.);
   vec3 alloy=mix(vec3(.043),colour,metal);
   vec3 skyRef=mix(vec3(.079),horizon(reflected),smoothstep(-.18,.32,reflected.y));
+  if(!water&&metal>.234&&id!=MAT_LookingGlass&&id!=MAT_Glass&&id!=MAT_RainGlass) {
+    skyRef=mix(skyRef,alloySky(skyRef,reflected,shine),smoothstep(.234,.714,metal));
+  }
   vec3 glint=skyRef*mix(alloy,vec3(1.),fresnel)*(1.-shine)*(.74+.25*N.y);
   glint+=bevel*strength*uSun*alloy*mix(5.61,.26,shine);
   if(distanceToEye<51.) {
@@ -394,6 +355,11 @@ void main() {
       lit+=energy*max(0.,dot(incoming,N));
       glint+=energy*pow(max(.0,dot(incoming,reflected)),mix(129.,9.,shine))*alloy*(1.-shine);
     }
+  }
+  if(through>0.) {
+    float back=max(0.,dot(uToward,-eye));
+    float glow=through*(.18+.993*back*back*back);
+    emit+=colour*(uSun*strength*glow+uCloud*uFill*.082);
   }
   vec3 rgb=colour*lit*(1.-metal*.42)*ao+glint*ao+emit;
   if(water) {
@@ -415,4 +381,3 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
-

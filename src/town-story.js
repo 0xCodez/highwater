@@ -10,7 +10,7 @@ export const friends = [
     at:[592,0,0,12.62], home:[593.45,1.32,12.62]}
 ];
 
-export const reunion = {name:'A table for four', place:4, at:[166,55.44,-90,20.46]};
+export const reunion = {name:'A table for four', place:4, at:[163.55,56.31,-90,20.46]};
 export const trials = [16,27,10,50];
 
 // The same summary drives the map, the reunion and conversations. Never grant

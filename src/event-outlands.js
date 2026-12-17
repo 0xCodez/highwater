@@ -1,4 +1,5 @@
 import {Matrix4,Vector3} from 'three';
+import {emitter} from './event-particles.js';
 import {angleGap,bearing,clamp,color,DEG,ease,mix,mulberry32,range,smooth,TAU,vec} from './field.js';
 import {command,frame,originOf,roll,shift,stretch} from './event-motion.js';
 
@@ -90,7 +91,7 @@ function brook(world,api) {
   const nearest=originOf(scenery,'HWEarNear').sub(head);
   const farthest=originOf(scenery,'HWEarFar').sub(head);
   const skull=new Matrix4();
-  let alert=0,yaw=0,started=false,island=false;
+  let alert=0,yaw=0,heard=false,observed=false,island=false;
   function step(dt,t) {
     const visiting=Math.abs(actor.pos.y-ISLAND.y)<1.9&&actor.pos.distanceTo(ISLAND)<6.2;
     if(visiting&&!island&&actor.grounded&&!api.locked) {
@@ -101,15 +102,15 @@ function brook(world,api) {
     if(distance>HARE.range&&alert<.001)return;
     const attention=1-smooth(distance,HARE.wary,HARE.quiet);
     alert=ease(alert,attention,attention>alert?5.31:1.67,dt);
-    if(distance<HARE.hear&&!started&&!api.locked) {
+    if(distance<HARE.hear&&!heard&&!api.locked) {
       api.cue('Leaves',.62);
-      started=true;
+      heard=true;
     }
-    if(distance<HARE.seen&&alert>.32&&!api.locked&&started===true) {
+    if(distance<HARE.seen&&alert>.32&&!api.locked&&heard&&!observed) {
       world.record('hare');
-      started='observed';
+      observed=true;
     }
-    if(distance>HARE.quiet)started=false;
+    if(distance>HARE.quiet)heard=observed=false;
     const threat=clamp(angleGap(Math.PI,bearing(den,actor.pos)),-54*DEG,54*DEG);
     yaw=ease(yaw,threat*alert,2.84,dt);
     const beat=.5+.5*Math.sin(t*8.26);
@@ -128,7 +129,7 @@ function brook(world,api) {
     ear('HWEarNear',nearest,0);
     ear('HWEarFar',farthest,1);
   }
-  const reset=()=>{started=island=false;alert=yaw=0};
+  const reset=()=>{heard=observed=island=false;alert=yaw=0};
   return {step,reset};
 }
 
@@ -136,6 +137,7 @@ function boundary(world,api) {
   const {actor,scenery}=world;
   const {uLight,uPower,uScreen}=world.lights.state;
   const panel=originOf(scenery,'HWBoundary');
+  const impact=panel.clone(),sparks=emitter(world,'sparks',719667);
   const glow=color('summer').lerp(color('ocean'),.26);
   const slot=uLight.value.length-1,oldPosition=uLight.value[slot].clone();
   let struck=-Infinity,touch=0,close=false,contact=false,hot=false;
@@ -168,6 +170,8 @@ function boundary(world,api) {
       contact=true;
     } else if(Math.abs(dx)>EDGE.release)contact=false;
     const age=t-struck;
+    impact.z=panel.z+touch;
+    sparks.update(age,impact);
     const phase=age>=EDGE.duration?-1:age;
     const time=phase<0?0:phase;
     const flash=smooth(time,0,.092)*(1-smooth(time,0,1.83))
@@ -176,8 +180,8 @@ function boundary(world,api) {
     uScreen.value.set(phase,1-smooth(distance,.47,2.95),touch,flash);
     scenery.each('HWBoundary',(matrix,i,row)=>{
       if(row.key!=='FaultSparks')return;
-      if(flash<.006)return false;
-      const spread=.58+time*8.7;
+      if(flash<.006||time>.245)return false;
+      const spread=(.58+time*5.3)*(1-smooth(time,.16,.245));
       shift(matrix,0,touch,-.12*time*time);
       roll(matrix,time*1.43);
       stretch(matrix,1,spread,spread);
@@ -194,6 +198,7 @@ function boundary(world,api) {
   }
   function reset() {
     restore();
+    sparks.hide();
     struck=-Infinity;contact=close=false;
     uScreen.value.set(-1,0,0,0);
     scenery.each('HWBoundary',(m,i,row)=>row.key!=='FaultSparks');

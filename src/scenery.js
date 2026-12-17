@@ -1,4 +1,16 @@
 import * as THREE from 'three';
+import {bannerMesh} from './festival.js';
+import {forumRow} from './forum.js';
+import {stacksRow} from './stacks.js';
+import {diningRow} from './dining.js';
+import {hoistRow} from './hoist.js';
+import {crossingsRow} from './crossings.js';
+import {railworksRow} from './railworks.js';
+import {atelierRow} from './atelier.js';
+import {machinehallRow} from './machinehall.js';
+import {gymRow} from './gym.js';
+import {broadcastRow} from './broadcast.js';
+import {beaconRow} from './beacon.js';
 import {Contact} from './contact.js';
 import {distantTree} from './botany.js';
 import {clamp,fromField,getFile} from './field.js';
@@ -15,6 +27,9 @@ const nearbyOnly={
   WeirBreakwater:218,WeirTideline:196,WeirBedding:234,WeirHeather:51,
   RiverStandard:112,CalderUnderplanting:143,GlazedOffice:141,KestrelAirframe:238
 };
+// The service tunnel and launch chamber share a sealed deck. Keep actors,
+// architecture, lift wells, water and shadow casters at the openings alive.
+const overburden=/^(ColourDrifts|CalderUnderplanting|WeirPromontory|RidgeBody(?:_\d+)?|CinderTwigs|WeirHeadland|SkylightFissures|BellChannels|EmberMount)$/;
 const tunnelPiece=/^(Airlock|TransferVault|Sump|Cables|LaunchHall|Underpass|LaunchColumn|SpineGate|Bore|ServiceLamps|PressureDoor|LowerRing)/;
 
 function geometry(parts) {
@@ -56,13 +71,27 @@ function makeLevel(row,parts,bodies,shape=geometry(parts)) {
 }
 
 function configure(row,bank,stage) {
+  if(beaconRow(row)===false)return;
+  if(broadcastRow(row)===false)return;
+  if(machinehallRow(row)===false)return;
+  if(gymRow(row)===false)return;
+  if(forumRow(row)===false)return;
+  if(stacksRow(row)===false)return;
+  if(diningRow(row)===false)return;
+  if(hoistRow(row)===false)return;
+  if(crossingsRow(row)===false)return;
+  if(railworksRow(row)===false)return;
+  if(atelierRow(row)===false)return;
+  if(row.key==='FieldTransport'||row.key==='FieldRoofRack')return;
+  // Spare teams can leave their display and join the live parade circuit.
+  if(row.key==='HarnessDisplay')row.motion='HWParadeReserve';
   const mesh=geometry(row.levels[0]);
   const tree=row.key.startsWith('Crown_');
   const stem=row.key.startsWith('Stem_');
   const mountain=row.key.startsWith('Basin_');
   const rock=row.key.startsWith('Escarpment');
   if(tree)row.levels.push(distantTree(row,mesh.boundingBox,stage.bodies.species,stage.slots));
-  const models=row.levels.map((parts,i)=>makeLevel(row,parts,stage.bodies,i===0?mesh:undefined));
+  const models=/^Surcoat[0-3]$/.test(row.key)?[bannerMesh(row,stage.bodies)]:row.levels.map((parts,i)=>makeLevel(row,parts,stage.bodies,i===0?mesh:undefined));
   for (const obj of models)stage.group.add(obj);
   stage.contact.register(row,mesh);
   const min=mesh.boundingBox.min,max=mesh.boundingBox.max;
@@ -91,7 +120,7 @@ function configure(row,bank,stage) {
   bounds.expandByScalar(radius*1.6);
   const source=active?initial.slice():initial;
   const item={key:row.key,bank,name:row.motion,n:row.n,models,initial,source,placements:row.placements,
-    bounds,tree,stem,rock,tiny,active,buried,dress,finery,local,smallDetail,radius,maxRange,sphere,contacts:row.contacts,center:mesh.boundingSphere.center,
+    bounds,tree,stem,rock,tiny,active,buried,outdoors:overburden.test(row.key),dress,finery,local,smallDetail,radius,maxRange,sphere,contacts:row.contacts,center:mesh.boundingSphere.center,
     disabled:false,hidden:active?new Uint8Array(row.n):null,shadow:!!row.shadow&&row.levels[0].solid!==0};
   if (active) {
     const group=stage.moving.get(item.name)??[];
@@ -109,14 +138,14 @@ const sphereOutside = (x,y,z,radius)=>{
   return false;
 };
 
-function display(item,camera,detail,shadowLimit) {
+function display(item,camera,detail,shadowLimit,sealed) {
   const {models,sphere,source,active,radius,tree,stem,tiny}=item;
   const eye=camera.position;
   const farScale=clamp(detail*1.34,.54,1);
   const boundRange=item.dress?Math.min(129,item.maxRange):item.maxRange;
   const cutoff=boundRange*(boundRange<400?detail:farScale);
   const cheap=!active&&item.n>10;
-  const invisible=item.disabled||item.buried&&eye.y>3.31&&!(eye.z>263&&eye.z<395&&eye.x>524&&eye.x<661)||(!active&&item.bounds.distanceToPoint(eye)>cutoff);
+  const invisible=item.disabled||(sealed&&item.outdoors)||item.buried&&eye.y>3.31&&!(eye.z>263&&eye.z<395&&eye.x>524&&eye.x<661)||(!active&&item.bounds.distanceToPoint(eye)>cutoff);
   if(invisible) {
     for(const node of models)node.visible=false;
     return;
@@ -187,6 +216,18 @@ class Decoder {
   close(){this.worker.terminate()}
 }
 
+// Unobstructed sight lines extend well past the walls. Decorative assets load
+// before the traveller reaches a district. Walkable terrain and moving parts
+// are always resident, including when someone follows a saved map link.
+const BOUNDS={
+  inside:[478,-80,701,134],parade:[424,-242,762,-59],
+  games:[484,219,714,438],valley:[406,202,833,585],weir:[482,367,790,568]
+};
+const STREAM={arrival:54,anticipate:149,flight:248,retry:24};
+function visibleFrom(zone,x,z,margin) {
+  const box=BOUNDS[zone];
+  return !box||x>=box[0]-margin&&x<=box[2]+margin&&z>=box[1]-margin&&z<=box[3]+margin;
+}
 export class Scenery {
   constructor(scene,bodies,manifest) {
     this.group=new THREE.Group();
@@ -201,6 +242,8 @@ export class Scenery {
     this.decoder=new Decoder();
     this.loaded=new Set();
     this.jobs=new Map();
+    this.retryAt=new Map();
+    this.details=Object.keys(manifest.banks).filter(name=>manifest.banks[name].detail);
   }
   load(name) {
     if(!this.jobs.has(name)) {
@@ -210,19 +253,34 @@ export class Scenery {
         const length=records.length;
         if(length!==this.banks[name].items)throw Error('Incomplete scene '+name);
         for (let i=0;i<length;++i) {
-          configure(records[i],name,this);
+          configure(records[i],this.banks[name].detail??name,this);
           if((i+1)%26===0)await new Promise(resolve=>setTimeout(resolve,0));
         }
         this.loaded.add(name);
+        if(this.loaded.size===Object.keys(this.banks).length)this.decoder.close();
       })().catch(error=>{this.jobs.delete(name);throw error});
       this.jobs.set(name,job);
     }
     return this.jobs.get(name);
   }
-  async prepare(spot,progress) {
+  relevant(spot,margin=STREAM.arrival) {
+    const [x,z]=spot;
+    return this.details.filter(name=>!this.loaded.has(name)&&visibleFrom(this.banks[name].detail,x,z,margin));
+  }
+  approach(pos,t,vehicle=false) {
+    for(const bank of this.relevant([pos.x,pos.z],vehicle?STREAM.flight:STREAM.anticipate)) {
+      if(this.jobs.has(bank)||t<(this.retryAt.get(bank)??-1))continue;
+      this.load(bank).catch(()=>this.retryAt.set(bank,t+STREAM.retry));
+    }
+  }
+  async prepare(spot,progress,full=false) {
     const [x,z]=spot;
     const first=x<270?['west','works','ridge','grove']:z>200?['south','games','east','valley','weir']:['east','meridian','parade','inside'];
-    const queue=[...new Set([...first,'water','skyline','meridian','train','east','grove',...Object.keys(this.banks)])];
+    const near=full?this.details:this.relevant(spot);
+    const mandatory=Object.keys(this.banks).filter(name=>!this.banks[name].detail);
+    const queue=[...new Set([...first,'water','skyline','meridian','train','east','grove',...mandatory,...near])]
+      .filter(name=>!this.loaded.has(name));
+    if(!queue.length){progress(1);return}
     const total=queue.reduce((sum,k)=>sum+this.banks[k].bytes,0);
     let loaded=0;
     const supply=async()=>{
@@ -233,8 +291,7 @@ export class Scenery {
         progress(loaded/total);
       }
     };
-    await Promise.all([supply(),supply(),supply()]);
-    this.decoder.close();
+    await Promise.all(Array.from({length:Math.min(5,queue.length)},supply));
   }
   // Animation code writes just the matrices affected by a mechanism.
   each(tag,fn) {
@@ -257,6 +314,8 @@ export class Scenery {
     camera.updateMatrixWorld();
     projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(projection);
-    for(const item of this.rows)display(item,camera,detail,shadows?24:5);
+    const {x,y,z}=camera.position;
+    const sealed=y<-11.8&&x>528&&x<647&&z>264&&z<383&&camera.matrixWorld.elements[9]>-.4;
+    for(const item of this.rows)display(item,camera,detail,shadows?24:5,sealed);
   }
 }

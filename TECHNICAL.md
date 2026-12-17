@@ -33,3 +33,21 @@ The checker validates every public file against a SHA-256 digest and verifies in
 
 A URL ending in `?place=10&t=2.5` loads a fixed view at 1280 × 720. Append `&pass=clay` for neutral materials or `&pass=wire` for the geometry. An interactive route uses a hash, for example `#ride`, `#friend/mira` or `#trial/16`.
 
+
+## Request counts
+
+The sites use existing Vercel request metrics. Each visible document can request a tiny static file once on opening and once on reaching interactive play. The game sends no player ID, saved state, cookies, referrer or event body. Regular hosting access logs still apply. A movie or a click that fails to load the game does not count as play. Routes within the same document, a later resume and in-game travel do not add a second start.
+
+| Site | Open | First playable frame |
+| --- | --- | --- |
+| Production | `/signals/open.txt` | `/signals/play.txt` |
+| GitHub Pages | `/signals/pages-open.txt` | `/signals/pages-play.txt` |
+
+The project owner can run `npm run visits -- 24h` in a linked checkout with an authenticated Vercel CLI. On a second machine set `VERCEL_PROJECT` and `VERCEL_SCOPE` to select the existing deployment. The script reads successful production GET counts. It does not enable a separate analytics product.
+
+These numbers measure requests. Reloads and direct requests to the files can increase totals. Blocked requests, prerendered documents that remain hidden, test drivers, privacy preferences, metric lag and the reporting window can all affect the ratio. See [the client](src/visits.js) and [its tests](scripts/visits.test.mjs).
+
+## Local checks for the film menu
+
+Use `node scripts/cinema.mjs` with installed Chrome after building. This plays each H.264 short, checks four viewports and follows a film link. To run against the live site set `GAME_URL` to its full base URL with a trailing slash.
+

@@ -84,5 +84,9 @@ export const TOKENS = {
     "wire": "#16161b",
     "lightSky": "#ffffff",
     "lightGround": "#3a3a40"
+  },
+  "font": {
+    "display": "\"Helvetica Neue\", \"Avenir Next\", Arial, sans-serif",
+    "serif": "\"Georgia\", \"Times New Roman\", serif"
   }
 };

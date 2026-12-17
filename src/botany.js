@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {readData,getFile} from './field.js';
+import {wind,leafMask} from './surface-leaves.js';
 
 // One branch per layer, including its own transparent border and mip chain.
 // The two tree views come from orthographic projections of this exact model.
@@ -13,9 +14,22 @@ async function plates(name,xCount,yCount,edge) {
   input.globalCompositeOperation='copy';
   const stride=edge*edge*4,layers=xCount*yCount;
   const packed=new Uint8Array(stride*layers);
+  // Mips of a cutout should average pigment over the *covered* pixels. The
+  // orthographic trees already store the baked pigment. Convert only the
+  // individual leaf masks here, once, rather than in every fragment.
+  const gamma=name==='sprigs'?2.2:1;
+  const channel=Float32Array.from({length:256},(_,i)=>(i/255)**gamma);
   for(let layer=0;layer<layers;++layer) {
     input.drawImage(image,layer%xCount*pitch,Math.floor(layer/xCount)*pitch,pitch,pitch,0,0,edge,edge);
-    packed.set(input.getImageData(0,0,edge,edge).data,layer*stride);
+    const pixels=input.getImageData(0,0,edge,edge).data;
+    for(let i=0,j=layer*stride;i<stride;i+=4,j+=4) {
+      const coverage=pixels[i+3];
+      if(!coverage)continue;
+      packed[j]=Math.round(channel[pixels[i]]*coverage);
+      packed[j+1]=Math.round(channel[pixels[i+1]]*coverage);
+      packed[j+2]=Math.round(channel[pixels[i+2]]*coverage);
+      packed[j+3]=coverage;
+    }
   }
   image.close();
   const sheets=new THREE.DataArrayTexture(packed,edge,edge,layers);
@@ -39,21 +53,38 @@ export function leafDepth(defines,state) {
   depth.defines={...defines};
   depth.onBeforeCompile=shader=>{
     shader.uniforms.uSprigs=state.uSprigs;
-    shader.vertexShader=`
+    shader.uniforms.uClock=state.uClock;
+    shader.uniforms.uTraveller=state.uTraveller;
+    shader.vertexShader=wind+`
       attribute float materialId;
+      attribute vec4 dye;
+      uniform float uClock;    // the colour pass' simulation time
+      uniform vec3 uTraveller; // the same foot contact as the colour pass
       varying vec2 fineUv;
       flat varying int brush;
-    `+shader.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
+    `+shader.vertexShader.replace('#include <project_vertex>',`
       fineUv=uv;brush=int(materialId+.5);
+      vec4 contact=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        contact=instanceMatrix*contact;
+      #endif
+      contact=modelMatrix*contact;
+      bool tall=brush==MAT_Bough||brush==MAT_Spray;
+      if(tall||brush==MAT_Sedge||brush==MAT_Wild)
+        contact.xyz+=branchMotion(contact.xyz,dye.a,tall,uClock,uTraveller);
+      vec4 mvPosition=viewMatrix*contact;
+      gl_Position=projectionMatrix*mvPosition;
     `);
-    shader.fragmentShader=`
+    shader.fragmentShader=leafMask+`
       uniform highp sampler2DArray uSprigs; // individual silhouette cutouts
       varying vec2 fineUv;
       flat varying int brush;
     `+shader.fragmentShader.replace('#include <alphatest_fragment>',`
       int mapId=(brush==MAT_Bough?0:brush==MAT_Spray?1:brush==MAT_Sedge?2:brush==MAT_Wild?3:-1);
-      if(mapId>=0 && texture(uSprigs,vec3(fineUv,float(mapId))).a<.309)discard;
+      if(mapId>=0) {
+        float coverage=texture(uSprigs,vec3(fineUv,float(mapId))).a;
+        if(leafCoverage(fineUv,mapId,coverage)<leafCut(mapId,12.))discard;
+      }
     `);
   };
   return depth;

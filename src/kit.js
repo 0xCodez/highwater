@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {color,TAU} from './field.js';
-
+import {reflectMetal} from './combat-metal.js';
 import {gripPose} from './combat-grip.js';
 
 const up=new THREE.Vector3(0,1,0);
@@ -91,8 +91,42 @@ function grip(forge,inv,base,limit,radius,turns) {
   forge.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(loop),turns*9,.00162,4),inv.cord);
   for(const y of [base,limit])forge.rod(inv.brass,y-.006,y+.006,radius*1.097);
 }
+// A blue enamel tube with a split bead sight. Positive X is up along the
+// stock and positive Y the bore. Detailing is baked into the material draws.
+function blowpipe(forge,inv) {
+  const {blue,brass,patina,black,light,enamel,steel}=inv;
+  forge.rod(blue,-.184,.591,.0165,.0136,24);
+  grip(forge,inv,-.073,.086,.017,11);
+  forge.rod(enamel,.092,.336,.0163,.0157,20);
+  forge.rod(enamel,.425,.557,.0146,.0147,20);
+  forge.rod(patina,.33,.407,.0166,.0158,18);
+  const seam=Q().setFromAxisAngle(V(1,0,0),Math.PI/2);
+  for(const y of [-.173,-.151,.094,.123,.268,.33,.414,.433,.556,.579,.595]) {
+    const radius=y<.36?.018:.0166;
+    forge.rod(brass,y-.004,y+.004,radius,radius,20);
+    forge.ring(light,0,y-.003,0,radius,.00084,seam,20);
+  }
+  for(const side of [-1,1]) {
+    const crest=V(.0175,.089,0),edge=V(.0169,.112,.0061*side);
+    forge.pipe(brass,crest,edge,.00135,.0011,6);
+    forge.pipe(brass,edge,V(.0165,.125,0),.0011,.0009,6);
+    forge.pipe(brass,V(.0145,.439,.0021*side),V(.0145,.534,.0051*side),.0008,.0016,5);
+    forge.pipe(light,V(.015,.534,.0051*side),V(.015,.553,0),.0016,.0008,5);
+    forge.pipe(brass,V(.014,.567,.0135*side),V(.027,.567,.0149*side),.0024,.0016,8);
+  }
+  for(let i=0;i<10;i++) {
+    const y=.341+i*.0068;
+    forge.box(i%3===0?light:black,.0166,y,0,.0013,.0018,i%3===0?.013:.0062);
+  }
+  forge.pipe(black,V(.012,.567),V(.024,.567),.0035,.0022,8);
+  forge.bead(brass,.025,.567,0,.0035,.0035,.0035,8);
+  forge.bead(light,.026,.564,0,.0019,.0014,.0017,8);
+  forge.rod(black,.597,.599,.0117,.0117,20);
+  forge.rod(steel,-.206,-.184,.019,.014,18);
+  forge.rod(black,-.2061,-.206,.014);
+}
 function polearm(type,inv) {
-  const forge=new Forge(),{steel,blue,light,strap,brass,patina,cord,enamel,fabric,black}=inv;
+  const forge=new Forge(),{steel,blue,light,strap,brass,patina,cord,enamel,fabric}=inv;
   if(type==='blade'||type==='knife') {
     const knife=type==='knife';
     const top=knife?.067:.096,bottom=knife?-.072:-.108;
@@ -141,25 +175,20 @@ function polearm(type,inv) {
       const points=Array.from({length:8},(_,j)=>V(sign*.026*Math.sin(.83*j)+.015*j,1.018-.024*j,sign*.009*j));
       forge.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),16,.008,5),fabric);
     }
-  } else if(type==='pipe') {
-    forge.rod(blue,-.184,.591,.015,.0125,16);
-    grip(forge,inv,-.073,.086,.016,9);
-    for(const y of [-.184,-.161,.415,.444,.574,.592])forge.rod(brass,y-.006,y+.006,.0165,.0165,16);
-    forge.rod(black,.597,.599,.0112);
-    forge.rod(steel,-.206,-.184,.019,.014);
-    forge.rod(black,-.2061,-.206,.014);
-  }
+  } else if(type==='pipe')blowpipe(forge,inv);
   return forge.collect(type);
 }
 
-export function equipment(world,inventory) {
+export function equipment(world,inventory,parent=world.scene) {
   const tool=new THREE.Group();
   tool.name='Personal equipment';
-  world.scene.add(tool);
-  const tools={};
+  const tools={},polished={...inventory};
+  for(const key of ['steel','light','blue','brass','patina','enamel']) {
+    polished[key]=reflectMetal(inventory[key].clone(),world);
+  }
   for(const id of ['blade','spike','axe','knife','pipe']) {
-    const mesh=polearm(id,inventory);
+    const mesh=polearm(id,polished);
     tools[id]=mesh;mesh.visible=false;tool.add(mesh);
   }
-  return {tools,tool,...gripPose(world,tool,tools)};
+  return {tools,tool,...gripPose(world,tool,tools,parent)};
 }

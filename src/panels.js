@@ -67,7 +67,7 @@ export function directory(app,id,journal=false) {
   const inputWrap=node('label','findPlace');
   inputWrap.innerHTML=icon('search',19);
   const query=node('input');query.type='search';
-  query.placeholder=stories?'Friend, trial or place':'Place, number, object';
+  query.placeholder=stories?'Friend, fight, shop or ride':'Place, number, object';
   query.setAttribute('aria-label','Search');
   query.autocomplete='off';
   inputWrap.append(query);
@@ -234,6 +234,7 @@ export function pause(app) {
     keyed('World map','map','M',()=>app.map()),
     keyed('Stories','friends','I',()=>app.map(null,'stories')),
     keyed('Journal','book','J',()=>app.map(null,true)),
+    keyed('Jobs and bag','coin','O',()=>{app.back();app.world.act('bag')}),
     keyed('Controls','keyboard','H',()=>app.modal('help')),
     keyed('Settings','time','P',()=>app.modal('settings')),
     keyed('Bookmark here','save','B',()=>{app.back();app.world.bookmark()}),
@@ -242,6 +243,7 @@ export function pause(app) {
     if(e.code==='Enter'&&e.target.tagName!=='BUTTON'){app.back();return true}
     if(['KeyM','KeyJ'].includes(e.code)){app.map(null,e.code==='KeyJ');return true}
     if(e.code==='KeyI'){app.map(null,'stories');return true}
+    if(e.code==='KeyO'){app.back();app.world.act('bag');return true}
     if(e.code==='KeyH'){app.modal('help');return true}
     if(e.code==='KeyP'){app.modal('settings');return true}
     if(e.code==='KeyB'){app.back();app.world.bookmark();return true}
@@ -257,6 +259,10 @@ export function settings(app) {
   };
   const yn=enabled=>enabled?'On':'Off';
   choose('Graphics',QUALITY[memory.quality],'P',()=>{memory.quality=(memory.quality+1)%3;app.world?.resize()});
+  if(app.world)choose('Time of day',['Day','Sunset','Moonlight'][app.world.lighting],'T',()=>{
+    app.world.lighting=(app.world.lighting+1)%3;
+    memory.lights=app.world.lighting;
+  });
   choose('Sound',yn(memory.sound),'',()=>app.sound());
   choose('Music',yn(memory.music),'K',()=>{memory.music=!memory.music;app.audio?.set(memory.sound,memory.music)});
   choose('Pace',memory.run?'Run':'Walk','Ctrl',()=>{memory.run=!memory.run});
@@ -266,16 +272,16 @@ export function settings(app) {
 export function help(app) {
   const block=page(app,'Controls','manual');
   const sheet=node('div','keyTable');
-  const touch='On touch screens use your left thumb to move. Drag right to look. Tap the horse to call Mallow. Tap your gear to equip a weapon.';
+  const touch='On touch screens use your left thumb to move. Drag right to look. Tap … to call Mallow, sprint or change view. Tap your gear to equip a weapon. While driving, use the eye to change view.';
   block.append(node('p','intro',touch));
   const keys=[
     ['Tab','Hold for the weapon wheel'],['1 – 6','Equip a weapon'],['W A S D','Move'],['↔ ↕','Look around'],
     ['Shift','Sprint'],['Space','Jump'],['E','Use or talk'],
-    ['X','Invite, lift or leave trial'],['Z','Call, mount or dismount'],['I','Stories and trials'],
-    ['Click / U','Attack'],['Q','Dodge in a trial'],['M','World map'],['J','Journal'],
+    ['X','Invite, take work, surrender or leave a trial'],['Z','Call, mount or dismount'],['I','Friends, fights, shops and transport'],['O','Jobs, shop directory and bag'],
+    ['Click / U','Attack or fire'],['Right / Y','Hold right mouse or toggle guard with fists, aim with blowpipe'],['4 / 5','Fists or blowpipe'],['Q','Dodge in a fight'],['M','World map'],['J','Journal'],
     ['G','Track or untrack place'],['N','Next observation'],
-    ['V','First person'],['C','Inspect the traveller'],
-    ['Q','Auto-walk outside trials'],['T','Time of day'],['B / L','Bookmark and return'],
+    ['V','First person or driver camera'],['W / S','Accelerate, brake and reverse'],['A / D','Steer or change lanes'],['C','Inspect the traveller'],
+    ['Q','Auto-walk outside fights'],['T','Time of day'],['B / L','Bookmark and return'],
     ['P','Graphics quality'],['F','Hide HUD'],['K','Music'],
     ['R','Return to village'],['Esc','Pause']
   ];
@@ -283,12 +289,14 @@ export function help(app) {
     const row=node('div','keyLine');
     row.append(keycap(key),label(en));sheet.append(row);
   }
-  block.append(node('p','intro','On a computer drag to look around. Hold the right button to focus. Scroll to change camera distance.'),sheet);
+  block.append(node('p','intro','Tap your health and coins to find jobs, food and supplies. Each defeat costs a life. After three losses, a rescue restores all lives for up to 24 coins.'),
+    node('p','intro','Attacking a resident can bring the watch. Break their line of sight and escape, or surrender and pay a fine. A death costs an additional 8 coins.'),
+    node('p','intro','Drag to look around. Hold the right mouse button to focus and scroll to change camera distance.'),sheet);
   block.append(button('Settings','menu',()=>app.modal('settings'),'link',true));
 }
 export function credits(app) {
   const block=page(app,'Credits','sources');
-  block.append(node('h3','','Astra Studio · Highwater'),node('p','intro','World and characters built with Blender, Unreal Engine and Three.js. Original synthesized music and foley. Progress is saved in this browser.'));
+  block.append(node('h3','','Astra Studio · Highwater'),node('p','intro','World and characters built with Blender, Unreal Engine and Three.js. Original synthesized music and foley. Progress is saved in this browser. The official sites count opens and game starts through static file requests to Vercel. No player ID or save data is sent. Global Privacy Control and Do Not Track disable these requests.'));
   const link=(name,url)=>{
     const a=node('a','credit',name);a.href=url;a.target='_blank';a.rel='noopener noreferrer';block.append(a);
   };

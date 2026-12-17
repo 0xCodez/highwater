@@ -2,10 +2,11 @@ import {AdditiveBlending,DoubleSide,DynamicDrawUsage,InstancedMesh,Matrix4,
   MeshBasicMaterial,RingGeometry,Vector3} from 'three';
 import {DEG,clamp,color,mix,range,smooth,vec} from './field.js';
 import {command,face} from './event-motion.js';
+import {drum} from './event-shaft.js';
 
 const PLATE={height:.267,lowerLip:.035,reach:1.29,align:.36,dropBase:3.16,perMetre:.095};
 const WAVE={speed:12,hold:.51,width:.7,spread:1.5};
-const RIDE={sight:1.617,lowerPitch:-25,upperPitch:43};
+const RIDE={sight:1.617,lowerPitch:-43,upperPitch:56};
 const target=new Vector3();
 
 // The pulse in the grass moves at the same speed as the brass contact rings.
@@ -69,6 +70,7 @@ export function apertures(world,api) {
   const data=world.app.data;
   const pads=data.pads.map(vec);
   const chime=signal(world,pads);
+  const shaft=drum(world);
   const forest=vec(data.underground.hatch);
   const stations=[...pads,forest];
   const hall=data.underground.floor+PLATE.lowerLip;
@@ -96,6 +98,7 @@ export function apertures(world,api) {
   }
   function ring(pad) {
     chime.start(pad);
+    world.beacon?.ignite(world.t);
     api.cue('Chime',.94);
     world.record('chime');
   }
@@ -109,8 +112,9 @@ export function apertures(world,api) {
     const initialPitch=up?RIDE.upperPitch:RIDE.lowerPitch;
     travel={up,first,hatch,pad,age:0,duration,start:up?hall:deck,finish:up?deck:hall,
       initialPitch,from:actor.pos.clone(),yaw};
+    shaft.open(pad,travel.start);
     face(actor,yaw,initialPitch);
-    api.cue(up?'UpCall':'DownCall',.86);
+    api.cue('Roll',.54);
     api.cue('Mechanism',.64);
   }
   function setDeck(height) {
@@ -128,6 +132,7 @@ export function apertures(world,api) {
     const progress=smooth((elapsed-PLATE.align)/duration);
     const height=mix(start,finish,progress);
     setDeck(height);
+    shaft.move(height);
     actor.pos.copy(from).lerp(target.set(pad.x,height,pad.z),smooth(elapsed/PLATE.align));
     actor.yLook=actor.pos.y;
     actor.pitch=mix(initialPitch,up?6:2,smooth(progress,.68,.99))*DEG;
@@ -135,7 +140,9 @@ export function apertures(world,api) {
 
     // A safety cover closes overhead when the lower door releases.
     if(!up)setDeck(pad.y+PLATE.height);
+    shaft.close();
     api.leave([pad.x,pad.z,yaw/DEG,finish],up?6:3,first||!up);
+    api.stop('Roll');
     api.cue('Mechanism',.7);
     if(!up)world.record('under');
     if(up&&hatch)world.record('forest');
@@ -150,9 +157,10 @@ export function apertures(world,api) {
     return up||hatch?[ride]:[command('Ring disc '+(pads.indexOf(pad)+1),()=>ring(pad)),ride];
   }
   function reset() {
-    if(travel)setDeck(travel.pad.y+PLATE.height);
+    if(travel){setDeck(travel.pad.y+PLATE.height);api.stop('Roll')}
     travel=null;
     chime.reset();
+    shaft.close();
   }
   return {step,commands,reset};
 }

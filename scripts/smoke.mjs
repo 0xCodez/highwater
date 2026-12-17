@@ -44,13 +44,17 @@ try {
   console.log('First interactive play after '+(Date.now()-stamp)+' ms',profile);
   assert.equal(profile.qa,'undefined');assert.equal(profile.videos,0);
   await btn('Mount Mallow').waitFor();
-  await page.keyboard.press('z');
+  await btn('The hill dispatch · 26 coins').waitFor();
+  await btn('Mount Mallow').click();
   await btn('Dismount').waitFor();
   await page.keyboard.down('w');
   await page.waitForTimeout(655);
   await page.keyboard.up('w');
   await btn('Dismount').click();
-  await btn('Mount Mallow').waitFor();
+  await btn('Dismount').waitFor({state:'hidden'});
+  // A townsperson can offer a conversation as the rider steps off.
+  // After the transition the on-foot attack and whistle are available again.
+  await btn('Call Mallow').waitFor();
   await page.keyboard.press('i');
   await page.locator('.listRow[aria-label="First flight"]').click();
   await page.locator('.options .primary').click();

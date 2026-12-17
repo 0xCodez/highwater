@@ -68,6 +68,7 @@ export function weaponWheel(world) {
   app.hud.append(badge,layer);
   function refresh() {
     badgePicture.innerHTML=drawing(ARMS[equipped]);
+    if(ARMS[equipped].kind==='hands')badgePicture.firstElementChild.setAttribute('viewBox','29 -5 60 58');
     badgeName.textContent=ARMS[equipped].name;
     badge.setAttribute('aria-label','Equipment · '+ARMS[equipped].name);
     badge.title='Equipment · '+ARMS[equipped].name+'  (Tab)';
@@ -118,6 +119,10 @@ export function weaponWheel(world) {
     return true;
   }
   function keydown(event) {
+    if((event.code==='Digit0'||event.code==='Digit7')&&!world.events.locked&&!world.ride.active){
+      if(!event.repeat)commit(ARMS.findIndex(item=>item.id==='empty'));
+      return true;
+    }
     if(event.code==='Tab') {
       if(!event.repeat)openWheel(true);
       return true;

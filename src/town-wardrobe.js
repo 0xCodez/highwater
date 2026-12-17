@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import {getFile,color,clamp} from './field.js';
 import {inflate} from './bank-format.js';
+import {cut,weave} from './town-tailor-dyes.js';
+import {finishFit} from './town-tailor-cut.js';
+import {finishCloth} from './town-tailor-finish.js';
+import {identity} from './town-tailor-motion.js';
 
 // All four workwear rigs share a set of textile maps. The source duck and rib
 // swatches are pre-dyed, so multiplying another tint into them hid their weave
@@ -56,7 +60,8 @@ function fabrics(file) {
   canvas.width=canvas.height=SIZE;
   const context=canvas.getContext('2d',{willReadFrequently:true});
   const stride=SIZE*SIZE*4;
-  const pixels=new Uint8Array(SWATCHES.length*stride);
+  const pixels=new Uint8Array((SWATCHES.length+1)*stride);
+  weave(pixels.subarray(SWATCHES.length*stride),SIZE);
   file.scene.traverse(mesh=>{
     if(!mesh.isSkinnedMesh)return;
     const item=mesh.material,slot=SWATCHES.indexOf(item.name.slice(3));
@@ -73,7 +78,7 @@ function fabrics(file) {
       layer[k+3]=data[k+3];
     }
   });
-  const texture=new THREE.DataArrayTexture(pixels,SIZE,SIZE,SWATCHES.length);
+  const texture=new THREE.DataArrayTexture(pixels,SIZE,SIZE,SWATCHES.length+1);
   texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
   texture.colorSpace=THREE.SRGBColorSpace;
   texture.magFilter=THREE.LinearFilter;
@@ -100,12 +105,24 @@ const surfaceSample=`
   }
   float fittings = 1.0 - step(0.1, abs(vPanel.w - 7.0));
 `;
-function dyebath([coat,cuffs,trousers,hair,apron,exposure],texture) {
+function dyebath([coat,cuffs,trousers,hair,apron,exposure],texture,profile,atlas) {
   const complexion=color('glint').lerp(color('noon'),.19).multiplyScalar(exposure);
   const pigments=[complexion,color(trousers),color(hair),color(coat),color(cuffs),
     color(coat).multiplyScalar(.56),color('tarnish'),color('inlay'),color('hide'),
     color('oil'),color('signal'),color('sclera'),color('iris'),color('pupil'),color(hair),color(apron)];
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.792});
+  if(profile) {
+    identity(material,profile);
+    const {house}=profile;
+    const shell=house.coat??coat;
+    pigments[3]=color(shell).lerp(profile.wash,profile.tint).multiplyScalar(profile.value);
+    pigments[4]=color(house.band??cuffs).lerp(pigments[3],.136);
+    pigments[5]=pigments[3].clone().multiplyScalar(.561);
+    pigments[2]=pigments[14]=profile.hair;
+    pigments[15]=color(house.apron??apron).lerp(profile.yarn,.141);
+    pigments[0].multiplyScalar(1.043-.083*profile.features.z);
+  }
+  material.customProgramCacheKey=()=>profile?'town-loom-grown':'town-loom-friends';
   material.onBeforeCompile=shader=>{
     shader.uniforms.dyes={value:pigments};
     shader.uniforms.weaves={value:texture};
@@ -118,18 +135,30 @@ function dyebath([coat,cuffs,trousers,hair,apron,exposure],texture) {
       .replace('#include <map_fragment>',surfaceSample)
       .replace('#include <metalnessmap_fragment>','float metalnessFactor = fittings * 0.735;')
       .replace('#include <roughnessmap_fragment>','float roughnessFactor = roughness - fittings * 0.43;');
+    if(profile)finishCloth(shader,profile,atlas);
   };
   return material;
 }
-export function wardrobe(baker) {
+export function wardrobe(baker,atlas) {
   const texture=fabrics(baker);
-  return DYES.map(dye=>dyebath(dye,texture));
+  const named=DYES.map(dye=>dyebath(dye,texture));
+  const residents=new Map();
+  named.resident=(outfit,look,id='')=>{
+    if(look<3)return named[look];
+    const key=outfit+'|'+look+'|'+id;
+    if(!residents.has(key)) {
+      const dyes=DYES[look]??DYES[4];
+      residents.set(key,dyebath(dyes,texture,cut(outfit,look,id),atlas));
+    }
+    return residents.get(key);
+  };
+  return named;
 }
 
 // A worker costs one skinned draw, not a draw per button, eyeball or sleeve.
 // Levels only replace the index buffer. They share all six original skin,
 // surface and animation streams and the same live skeleton.
-export function tailor(file,spec,material) {
+export function tailor(file,spec,material,outfit) {
   const parts=new Map();
   file.scene.traverse(mesh=>{
     if(mesh.isSkinnedMesh)parts.set(mesh.material.name.slice(3),mesh);
@@ -167,13 +196,24 @@ export function tailor(file,spec,material) {
   cloth.setAttribute('fabric',new THREE.BufferAttribute(tags,2));
   cloth.setIndex(new THREE.BufferAttribute(near,1));
   cloth.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.962,0),1.15);
-  file.levels=[cloth,...spec.levels.map(indices=>{
+  const {variants,wrap}=finishFit(cloth,spec.levels,primary,outfit);
+  function view(index,count) {
     const level=new THREE.BufferGeometry();
     for(const [key,attr] of Object.entries(cloth.attributes))level.setAttribute(key,attr);
-    level.setIndex(new THREE.BufferAttribute(indices,1));
+    level.setIndex(index);
+    if(count!==undefined)level.setDrawRange(0,count);
     level.boundingSphere=cloth.boundingSphere;
     return level;
-  })];
+  }
+  file.warm=variants.map((levels,style)=>levels.map((indices,lod)=>{
+    if(style===0&&lod===0)return cloth;
+    return view(new THREE.BufferAttribute(indices,1));
+  }));
+  // Either draw the tucked collar or stop before its first triangle. These
+  // views share the very same GPU index and vertex buffers.
+  file.variants=file.warm.map((levels,style)=>style===0?levels:levels.map((level,lod)=>
+    view(level.index,level.index.count-wrap[lod].length)));
+  file.levels=file.variants[0];
   primary.geometry=cloth;
   primary.material=material;
   primary.name='Workwear';

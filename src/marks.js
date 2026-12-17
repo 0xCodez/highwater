@@ -1,5 +1,12 @@
 // One line weight for overlays, touch targets and the in-world navigation dial.
 const paths={
+  direction:'<circle cx="12" cy="12" r="10"/><path d="M12 4.9 17.6 17.6 12 14.6 6.4 17.6Z" fill="currentColor" stroke="none"/>',
+  more:'<g fill="currentColor" stroke="none"><circle cx="4.6" cy="12" r="1.85"/><circle cx="12" cy="12" r="1.85"/><circle cx="19.4" cy="12" r="1.85"/></g>',
+  guard:'<path d="M4 5 12 2l8 3v6c0 4-3 8-8 11-5-3-8-7-8-11Z"/><path d="m8 11 3 3 5-5"/>',
+  heart:'<path d="M12 21 3 11C-2 3 9 0 12 7c3-7 14-4 9 4Z"/>',
+  coin:'<circle cx="12" cy="12" r="9"/><path d="m12 6 4 6-4 6-4-6Z"/>',
+  shop:'<path d="M3 10V8l2-5h14l2 5v2q-3 4-6 0-3 4-6 0-3 4-6 0ZM5 13v8h14v-8M9 21v-6h6v6"/>',
+  aim:'<circle cx="12" cy="12" r="7.5"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   horse:'<path d="M4 21h16c-2-2.5-1.2-5.6-1.5-9-.5-5.5-3.3-7.5-7.4-8.2L8.4 2l-.2 3L3 11l1.4 3.1 4.9-2.2 2.7-2c.7 4.2-5.3 4.8-6.5 8H18M8.3 8h.25M5.1 9l2.6 3.4M14.5 5c3.4.6 5.8 3.1 6.7 6.7"/>',
   blade:'<path d="M7 14 17 3l4-1-.8 4.3L10 17m-5-5 7 7m-3.5-3.5L3 21m-.9-2.3 3 3M9 15l9-9"/>',
   dodge:'<path d="m4 11 7-7m-7 7 7 7m-7-7h10q6 0 6 8"/>',

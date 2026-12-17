@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {Forge} from './kit.js';
 import {color,TAU,smooth} from './field.js';
+import {reflectMetal} from './combat-metal.js';
 import {species} from './combat-profile.js';
 
 const vector=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -13,7 +14,7 @@ const SIDES=[LEFT,RIGHT];
 
 // Press each rigid part into a single draw. Brass bezels, rotor blades,
 // rivets and lacquered panels all keep their own linear vertex colours.
-class Press extends Forge {
+export class Press extends Forge {
   finish() {
     const list=[];
     for(const [key,parts] of this.pieces) {
@@ -41,9 +42,28 @@ class Press extends Forge {
 
 function fuselage(type) {
   const frame=new Press(),{colour,stripe,armour,shoots,boss}=type;
-  frame.bead('bronze',0,-.032,0,.268,.207,.246,16);
-  frame.bead(colour,0,.031,-.038,.253,.23,.243,16);
-  frame.pipe('soot',vector(0,0,.13),vector(0,0,.258),.203,.184,24);
+  frame.bead('bronze',0,-.032,0,.268,.207,.246,24);
+  frame.bead(colour,0,.031,-.038,.253,.23,.243,24);
+  // A riveted spine and the gaps between the radial shell plates follow
+  // the same ellipsoid as the lacquer. The crest reads up close through
+  // the sight while the large colour blocks remain legible at a distance.
+  for(const side of SIDES) {
+    for(const seam of [.536,1.144,1.746]) {
+      const petal=angle=>vector(side*Math.sin(seam)*Math.cos(angle)*.255,
+        .031+.232*Math.sin(angle),-.038+.245*Math.cos(seam)*Math.cos(angle));
+      let previous=petal(.066);
+      for(let i=1;i<=8;i++) {
+        const end=petal(.066+.168*i);
+        frame.pipe('soot',previous,end,.0026,.0022,5);
+        if(i===3||i===5||i===7)frame.bead(stripe,end.x,end.y,end.z,.0052,.0052,.0052,6);
+        previous=end;
+      }
+    }
+    frame.pipe(stripe,vector(side*.037,.184,.147),vector(side*.012,.241,.065),.0073,.003,6);
+    frame.pipe('brass',vector(side*.012,.241,.065),vector(0,.24,.073),.003,.003,5);
+    frame.pipe('soot',vector(side*.198,-.14,.018),vector(side*.144,-.139,.194),.009,.006,7);
+  }
+  frame.pipe('soot',vector(0,0,.13),vector(0,0,.258),.203,.184,32);
   for(const [z,r,gauge,alloy] of [[.187,.19,.017,stripe],[.232,.19,.013,'bronze'],[.25,.175,.009,'inlay'],[.269,.124,.011,'silver'],[.288,.106,.006,'pupil']])
     frame.ring(alloy,0,0,z,r,gauge,null,28);
   for(let i=0;i<12;i++) {
@@ -51,6 +71,11 @@ function fuselage(type) {
     const x=Math.cos(a),y=Math.sin(a);
     frame.pipe(i%3?'brass':stripe,vector(.122*x,.122*y,.266),vector(.17*x,.17*y,.258),.008,.011,5);
     frame.bead('glint',.171*x,.171*y,.26,.008,.008,.013,6);
+    for(let j=1;j<=3;j++) {
+      const mark=a+j*TAU/48;
+      const thread=(radius,depth)=>vector(Math.cos(mark)*radius,Math.sin(mark)*radius,depth);
+      frame.pipe(j===2?'silver':'tarnish',thread(.149,.261),thread(j===2?.17:.161,.262),.0021,.0019,4);
+    }
   }
   frame.pipe('pupil',vector(0,0,.238),vector(0,0,.28),.16,.111,20);
   frame.ring('inlay',0,0,.278,.104,.011);
@@ -77,6 +102,11 @@ function fuselage(type) {
     }
     frame.ring('inlay',0,.023,.043,.251,.017,null,30);
   }
+  // Concentric aperture, light sensor and two offset catchlights.
+  frame.ring('pupil',0,0,.333,.052,.009,null,20);
+  frame.bead('smoked',0,0,.338,.044,.044,.017,12);
+  frame.bead('pupil',0,0,.35,.033,.033,.016,10);
+  frame.bead('glint',-.013,.014,.364,.011,.011,.005,7);
   return frame.finish();
 }
 
@@ -131,8 +161,24 @@ function guardRing() {
   return shield.finish();
 }
 
-const irisGeometry=new THREE.SphereGeometry(1,16,10).scale(.085,.085,.047);
+// A hand-built radial falloff at the real lens depth. The glows rotate
+// with the drone and vanish behind scenery. They are never hit geometry.
+function aperture() {
+  const geometry=new THREE.RingGeometry(.046,.356,32,6);
+  const {position}=geometry.attributes;
+  const strength=[];
+  for(let i=0;i<position.count;i++) {
+    const radius=Math.hypot(position.getX(i),position.getY(i));
+    const fade=1-smooth(radius,.063,.345);
+    strength.push(1,1,1,fade*fade);
+  }
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(strength,4));
+  return geometry;
+}
+const haloGeometry=aperture();
+const irisGeometry=new THREE.SphereGeometry(1,20,14).scale(.085,.085,.047);
 const shared={fan:null,rim:null,layout:new Map()};
+export function prepareFlight(id) {castPieces(id)}
 function castPieces(id) {
   const pattern=species[id];
   if(!shared.layout.has(id)) {
@@ -145,12 +191,13 @@ function castPieces(id) {
 
 // A pair of gimballed lift fans, a shutter and an optical aperture. Meshes
 // are pooled per live slot, while all slots share each species' geometry.
-export function automaton() {
+export function automaton(world) {
   const model=new THREE.Group();
   const lacquer=new THREE.MeshStandardMaterial({
     vertexColors:true,metalness:.38,roughness:.295,side:THREE.DoubleSide,
     emissive:dark,emissiveIntensity:.2
   });
+  reflectMetal(lacquer,world);
   const lens=new THREE.MeshStandardMaterial({color:flare,emissive:flare,roughness:.21});
   function piece(parent,material= lacquer) {
     const part=new THREE.Mesh(irisGeometry,material);
@@ -159,6 +206,11 @@ export function automaton() {
     return part;
   }
   const shell=piece(model),eye=piece(model,lens),shield=piece(model);
+  const glow=piece(model,new THREE.MeshBasicMaterial({
+    vertexColors:true,transparent:true,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending
+  }));
+  glow.name='Aperture glow';glow.userData.decorative=true;
+  glow.receiveShadow=false;glow.geometry=haloGeometry;glow.position.z=.369;
   const wings=SIDES.map(side=>{
     const hinge=piece(model);
     hinge.position.set(side*.284,.059,0);
@@ -192,18 +244,28 @@ export function automaton() {
       hinge.rotation.y=side*(.086+.51*dive+.42*fold);
       fan.rotation.y=side*(phase+t*41);
     }
-    const pulse=.5+.5*Math.sin(t*37);
+    const pulse=.5+.5*Math.sin(t*11);
     shield.visible=guard>0;
     shield.rotation.z=t*1.51;
     lacquer.emissive.copy(dark).multiplyScalar(.39);
-    lacquer.emissive.lerp(fire,charge*.44).lerp(flare,flinch*.93);
-    lacquer.emissiveIntensity=1.47+charge*1.46;
+    lacquer.emissive.lerp(fire,charge*.294).lerp(flare,flinch*.183);
+    lacquer.emissiveIntensity=.883+charge*.36;
     const stalled=stun>0;
     lens.emissive.copy(stalled?frost:flare).lerp(fire,charge);
-    lens.emissiveIntensity=1.18+charge*(2.3+pulse*.8);
+    lens.emissiveIntensity=.465+charge*(1.06+pulse*.39);
     lens.color.copy(lens.emissive);
-    eye.scale.setScalar(1+charge*.206);
+    eye.scale.set(1+charge*.116,1+charge*.116,1);
+    glow.material.color.copy(stalled?frost:flare).lerp(fire,charge*.738);
+    glow.material.opacity=.103+charge*(.339+.127*pulse)+flinch*.369+(stalled?.21:0);
+    glow.scale.setScalar(1+charge*.267+flinch*.32);
   }
-  return {model,show,motion};
+  function release(fraction) {
+    const tumble=smooth(fraction,0,1);
+    model.rotation.z+=tumble*1.78;
+    model.rotation.x+=tumble*.735;
+    model.position.y-=tumble*.562;
+    model.scale.multiplyScalar(1-smooth(fraction,.18,1));
+    for(const {hinge,side} of wings)hinge.rotation.z+=side*tumble*.98;
+  }
+  return {model,show,motion,release};
 }
-

@@ -1,4 +1,6 @@
 import {Vector3} from 'three';
+import {liftCabins} from './event-lift-details.js';
+import {rollingStock} from './event-rolling-stock.js';
 import {angleGap,clamp,DEG,ease,mix,smooth} from './field.js';
 import {command,face,railCurve} from './event-motion.js';
 
@@ -18,17 +20,42 @@ export function railway(world,api) {
   const {localLine,express}=world.app.data;
   const {upper,stations,lower,liftY,bayY,doorY,floorZ,travel}=localLine;
   const duration=travel+2*SCHEDULE.slide;
+  const stock=rollingStock(world,PLATFORM.doorTravel);
   const stops=stations.map((x,i)=>({x,low:lower[i],height:lower[i],top:false,age:-1}));
+  const cabins=liftCabins(world,stops);
   const offset=new Vector3(),velocity=new Vector3(),start=new Vector3();
   let dock=0,carX=stations[0],open=1,trip=-1,stage='free',time=0;
   let hoist=-1,outer=false,heading=0;
   const service={name:'Lake Limited',get shelter(){return outer?0:1},
     commands:onboard,camera:view};
-  const lift={name:'Station lift',shelter:.43,commands:()=>{
+  const lift={name:'Station lift',shelter:.43,camera:liftView,commands:()=>{
     const stop=stops[hoist];
     return [command('Finish lift ride',()=>{stop.age=stop.duration},true)];
   }};
 
+  function liftView(camera,person,forward,side) {
+    const stop=stops[hoist];
+    if(!stop)return false;
+    const at=person.pos;
+    let visible=false;
+    camera.position.copy(at);
+    camera.position.y+=1.636;
+    if(!person.first) {
+      // Keep the boom inside the moving cage. A glass upper panel is
+      // intentionally transparent to ordinary outdoor camera probes.
+      goal.copy(at).addScaledVector(side,.28).addScaledVector(forward,-2.414);
+      goal.x=clamp(goal.x,stop.x-1.548,stop.x+1.548);
+      goal.z=clamp(goal.z,liftY-1.503,liftY+1.503);
+      goal.y=clamp(goal.y+1.371,stop.height+.561,stop.height+3.077);
+      if(Math.hypot(goal.x-at.x,goal.z-at.z)>.73) {
+        camera.position.copy(goal);
+        visible=true;
+      }
+    }
+    camera.lookAt(target.copy(camera.position).add(forward));
+    camera.fov=mix(camera.aspect<1?86:71,37,person.zoom);
+    return visible;
+  }
   function arrange() {
     for(const part of carGroups)scenery.each(part,m=>m.setPosition(carX,floorZ,doorY));
     scenery.each('HWClosure',m=>m.setPosition(carX+PLATFORM.doorTravel*open,floorZ,doorY-PLATFORM.clearance));
@@ -45,8 +72,8 @@ export function railway(world,api) {
     if(!call) {
       if(!api.board(lift))return;
       hoist=index;
-      offset.set(clamp(actor.pos.x-stop.x,-1.39,1.39),0,clamp(actor.pos.z-liftY,-1.41,1.41));
-      face(actor,Math.PI/2,-6.1);
+      offset.set(clamp(actor.pos.x-stop.x,-.917,.917),0,clamp(actor.pos.z-liftY,-1.21,.108));
+      face(actor,Math.PI/2-.41,-6.1);
     }
     stop.start=stop.height;
     stop.goal=stop.top?stop.low:upper;
@@ -61,7 +88,7 @@ export function railway(world,api) {
     const progress=railCurve(stop.age/stop.duration);
     stop.height=mix(stop.start,stop.goal,progress);
     if(index===hoist) {
-      actor.pos.set(stop.x+offset.x,stop.height,liftY+offset.z);
+      actor.pos.set(stop.x+offset.x,stop.height+.068,liftY+offset.z);
       actor.yLook=stop.height;
     }
     if(progress>=1) {
@@ -70,7 +97,7 @@ export function railway(world,api) {
       if(actor.pos.distanceToSquared(target.set(stop.x,stop.height,liftY))<36)api.cue('Mechanism',.55);
       if(index===hoist) {
         arrange();
-        api.leave([actor.pos.x,actor.pos.z,90,stop.height],-5.2);
+        api.leave([actor.pos.x,actor.pos.z,90,stop.height+.068],-5.2);
         hoist=-1;
       }
     }
@@ -180,9 +207,9 @@ export function railway(world,api) {
       // Elevated outside the glass. The swinging camera follows both directions.
       const sign=dock===0?1:-1;
       const angle=clamp(angleGap(Math.PI/2,person.heading),-1.24,1.24);
-      const reach=clamp(6*person.radius,14.8,32)*(camera.aspect<1?1.33:1);
+      const reach=clamp(8.2*person.radius,22.4,44)*(camera.aspect<1?1.52:1);
       const spin=.45*sign+angle*.5;
-      target.set(carX-2.68,floorZ+1.25,doorY);
+      target.set(carX+1.72,floorZ+1.25,doorY);
       camera.position.set(target.x-Math.sin(spin)*reach,target.y+4.62-person.tilt*3,
         target.z+Math.cos(spin)*reach);
       camera.lookAt(target);
@@ -226,7 +253,7 @@ export function railway(world,api) {
       command('Skip to station',()=>{trip=duration},true)];
     return [];
   }
-function commands() {
+  function commands() {
     const {pos}=actor;
     if(!actor.grounded||pos.z<liftY-2.35||pos.z>doorY+2.61)return;
     const index=Math.abs(pos.x-stations[0])<Math.abs(pos.x-stations[1])?0:1;
@@ -234,7 +261,7 @@ function commands() {
     const lateral=Math.abs(pos.x-stop.x);
     const upstairs=Math.abs(pos.y-upper)<.69;
     const downstairs=Math.abs(pos.y-stop.low)<.73;
-    if(lateral<2.23&&pos.z<liftY+3.46&&(upstairs||downstairs)) {
+    if(lateral<2.23&&pos.z<liftY+4.118&&(upstairs||downstairs)) {
       if(stop.age>=0)return [command('Bring lift here',()=>{stop.age=stop.duration})];
       const call=upstairs!==stop.top;
       const label=call?'Call lift':upstairs?'Descend to street':'Rise to platform';
@@ -261,7 +288,6 @@ function commands() {
       approaching?.79*(1-smooth(localDistance,13,62)):0,
       .71*(1-smooth(expressDistance,15,76))
     );
-    api.ambience.Roll=hoist>=0?.42:crossing?.74:0;
     let changed=approaching;
     for(let i=0;i<stops.length;i++) {
       if(stops[i].age>=0)changed=true;
@@ -291,6 +317,8 @@ function commands() {
       }
     }
     if(changed)arrange();
+    stock(carX,open,expressX,t);
+    cabins();
     if(stage==='free'&&!api.locked&&Math.abs(actor.pos.y-upper)<.57) {
       // The station gates use the same decorative mesh as the folding car
       // doors, so guard the open drop explicitly when no service is docked.
@@ -315,6 +343,8 @@ function commands() {
     }
     stage='free';trip=-1;hoist=-1;outer=false;open=1;
     arrange();
+    cabins();
+    stock(carX,open,express.start+((express.offset+world.t/express.period)%1)*express.length,world.t);
   }
   return {step,commands,reset};
 }

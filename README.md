@@ -1,17 +1,42 @@
 <p align="center">
-  <a href="https://0xcodez.github.io/highwater/"><img src="public/art/pass.webp" width="100%" alt="The traveller looks across the valley to Meridian"></a>
+  <a href="https://highwater-jade.vercel.app/"><img src="media/circuit.jpg" width="100%" alt="A pair of chariots race past the fountains as fireworks bloom over the grandstand"></a>
 </p>
 
 <h1 align="center">Highwater</h1>
-<p align="center">A third-person adventure from the work yards to the glass towers of Meridian.</p>
+<p align="center">Carry the night mail, outrun the watch and take the reins in Meridian.</p>
 <p align="center">
-  <a href="https://0xcodez.github.io/highwater/"><b>Play in your browser</b></a> ·
+  <a href="https://highwater-jade.vercel.app/"><b>Play in your browser</b></a> · <a href="https://0xcodez.github.io/highwater/">Mirror</a> ·
   <a href="https://0xcodez.github.io/highwater/#trailer">Trailer</a> ·
   <a href="https://0xcodez.github.io/highwater/#map/1">World map</a> ·
   <a href="https://0xcodez.github.io/highwater/#film/1">Film in 69 chapters</a>
 </p>
 
-## A first trip
+## One afternoon in Meridian
+
+Pick up a van at the [Forum](https://highwater-jade.vercel.app/#travel/van). Press **X** for the West Quay express, **E** to get in, then ease between the two fountains. Stop at the quay to earn 32 coins. Spend nine on fish stew at [Reed Canteen](https://highwater-jade.vercel.app/#place/44) or save up for a new lining at [Loom](https://highwater-jade.vercel.app/#shop/loom).
+
+<p>
+  <a href="https://highwater-jade.vercel.app/#place/7"><img src="media/forum.jpg" width="49%" alt="The two-sided map clock in the Forum"></a>
+  <a href="https://highwater-jade.vercel.app/#place/24"><img src="media/library.jpg" width="49%" alt="The rotunda and orrery in the library"></a>
+</p>
+
+| Journey | What changes when you take control |
+| --- | --- |
+| [Golden circuit](https://highwater-jade.vercel.app/#travel/chariot) | Steer between the other chariots. Change lanes as the fountain rises and brake to step down. |
+| [Tern](https://highwater-jade.vercel.app/#travel/boat) | Pilot the launch across the lake and moor at the far pier for 15 coins. |
+| [Lake Limited](https://highwater-jade.vercel.app/#travel/train) | Take the mail before boarding, ride the viaduct and deliver on the opposite platform for 28 coins. |
+| [Kestrel](https://highwater-jade.vercel.app/#travel/kestrel) | Board at the hangar and switch to the cockpit above the reservoir. |
+
+<p>
+  <a href="https://highwater-jade.vercel.app/#travel/boat"><img src="media/tern.jpg" width="49%" alt="Tern on the water below the bridge"></a>
+  <a href="https://highwater-jade.vercel.app/#travel/chariot"><img src="media/standards.jpg" width="49%" alt="Four embroidered racing colours on the track"></a>
+</p>
+
+**Every fight has a cost.** Train in the [movement hall](https://highwater-jade.vercel.app/#place/16) or take a prize bout in Stories. On the street, residents can defend themselves, flee or die. Dangerous driving also brings the watch. Break sight and evade the search or press **X** to surrender. A defeat costs a life. Visit a shop for food or first aid.
+
+**Films** · [The Sunwheel](https://highwater-jade.vercel.app/#trailer/sunwheel) · [Launch](https://highwater-jade.vercel.app/#trailer/launch) · [Mallow](https://highwater-jade.vercel.app/#trailer/mallow) · [First Light](https://highwater-jade.vercel.app/#trailer/first-light). Choose **Films** or press **C** in the player. **Enter world** takes you to a location from the film.
+
+## Beyond the city
 
 Walk down the lane in Lower Works and meet Mira. Ask her to come with you, call Mallow and ride through the east gate. Beyond the ridge the line divides. One road takes you to the city, the other runs down to an arena hidden in a valley of wildflowers.
 
@@ -38,14 +63,16 @@ Open **Stories** for friends and trials. The **Journal** holds 20 discoveries, f
 | Move and look | **WASD** to move, drag to turn, right-drag to focus, scroll to zoom |
 | Pace | **Shift** to run or gallop, **Space** to jump, **Q** to walk automatically outside a trial |
 | People and mechanisms | **E** for the main prompt, **X** for a second action |
+| Wallet | **O** to find work, supplies and shops. Tap health and coins on a phone. |
+| Vehicles | **W / S** accelerate and brake or reverse. **A / D** steer. **V** changes the view. |
 | Horse | **Z** to call, mount or dismount. **A / D** to steer in the saddle |
 | Equipment | Hold **Tab**, point at a sector and release. **1–6** select directly |
-| Trials | **Click** or **U** to strike, **Q** to evade, **X** to leave |
+| Combat | **Click** or **U** to strike. Choose **4** for fists or **5** for the blowpipe, then hold right mouse or press **Y** to guard or aim. **Q** to evade, **X** to leave a trial. |
 | Explore | **M** map, **I** stories, **J** journal, **N** next observation |
 | Camera | **V** first person, **C** portrait, **T** light, **F** hide the interface |
 | Save | **B** bookmark, **L** return, **Esc** pause, **H** help |
 
-**Touch** — drag on the left to move and on the right to look. Tap the horse icon to call Mallow and the equipment icon to choose a weapon. The buttons change with the action.
+**Touch** — drag on the left to move and on the right to look. Tap **…** for Mallow, sprint and camera. Tap equipment to choose a weapon. The buttons change with the action.
 
 **Saves** stay in the browser on the current site. A visit on a second device, a different domain or a private tab starts with its own progress. Use **Settings → Graphics → Performance** on a slower GPU.
 
@@ -81,6 +108,8 @@ Import the repository as a Vite project and deploy from the root. The build and 
 | [public/sounds](public/sounds) | Original stereo score and sound effects |
 | [public/cinema](public/cinema) | Trailer and segmented tour, loaded when opened |
 | [scripts](scripts) | Checksums, data tests and browser smoke test |
+
+The two official sites count visible page opens and first playable frames through [static request totals](TECHNICAL.md#request-counts). Forks and local builds skip those signals.
 
 [Technical notes](TECHNICAL.md) · [Credits and licenses](CREDITS.md)
 

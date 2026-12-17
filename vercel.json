@@ -54,7 +54,7 @@
       ]
     },
     {
-      "source": "/(art|world|cast|sounds)/(.*)",
+      "source": "/(art|world|cast|sounds|signals)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -4,8 +4,8 @@ export const ARMS=[
   {id:'blade',name:'Shortsword',slot:1,power:34,reach:2.15,cycle:.521,hit:.36,target:2,arc:1.19,kind:'steel',tip:'Cut a wide arc through two targets.'},
   {id:'axe',name:'Split axe',slot:2,power:72,reach:2.01,cycle:1.051,hit:.51,target:2,arc:.94,kind:'steel',tip:'Heavy swings break a Warden’s guard.'},
   {id:'spike',name:'Spear',slot:3,power:45,reach:3.73,cycle:.748,hit:.38,target:3,arc:.465,kind:'steel',tip:'Pierce a line of sentinels.'},
-  {id:'empty',name:'Unarmed',slot:4,power:19,reach:1.4,cycle:.385,hit:.35,target:1,arc:1.06,kind:'hands',tip:'Move freely and strike up close.'},
-  {id:'pipe',name:'Blowpipe',slot:5,power:23,reach:26,cycle:.592,hit:.29,target:1,arc:.38,kind:'dart',tip:'A quiet dart briefly stalls a rotor.'},
+  {id:'empty',name:'Fists',slot:4,power:22,reach:1.222,cycle:.432,hit:.37,target:1,arc:.972,kind:'hands',tip:'Chain a jab, cross and hook. Guard just before a hit to counter.'},
+  {id:'pipe',name:'Blowpipe',slot:5,power:23,reach:26,cycle:.592,hit:.29,target:1,arc:.38,kind:'dart',tip:'Aim at the lens to stall a rotor.'},
   {id:'knife',name:'Throwing knife',slot:6,power:29,reach:15,cycle:.433,hit:.41,target:1,arc:.64,kind:'throw',tip:'Quick throws work best on the move.'}
 ];
 export const HOLSTER=3;
@@ -20,4 +20,3 @@ const paths={
   knife:`<path fill="var(--steel1)" d="M44 20 74 17 111 20Q98 33 81 33L45 29Z"/><path fill="var(--steel2)" d="M44 25H92L111 20Q98 33 81 33L44 29Z"/><path d="M80 32Q99 32 111 20" stroke="var(--paper)" fill="none"/><path fill="var(--leather)" d="M11 19H45V29H11Z"/><path stroke="var(--brass)" stroke-width="2" fill="none" d="M45 15V33M12 19V29M16 19 20 29M22 19 26 29M28 19 32 29M34 19 38 29"/><circle stroke="var(--steel1)" fill="none" stroke-width="2" cx="9" cy="24" r="5"/>`
 };
 export const drawing=arm=>'<svg viewBox="0 0 120 48" fill="none" aria-hidden="true">'+paths[arm.id]+'</svg>';
-

@@ -112,6 +112,9 @@ textarea.copy{position:fixed;top:0;left:0;opacity:0}
 .chapter,.listRow{display:flex;justify-content:flex-start;text-align:left;white-space:normal;width:100%;padding:.65rem .5rem;border-radius:.28rem;font-size:.94rem;line-height:1.38}
 .chapter:hover,.chapter.active,.listRow:hover,.listRow.active{color:var(--paper);background:rgb(224 197 146 / .14)}
 .chapter .elapsed{margin-left:auto}
+.reelCover{width:clamp(4.3rem,24vw,7rem);aspect-ratio:16/9;object-fit:cover;border-radius:.2rem;flex:none}
+.chapter[aria-current=true] .reelCover{outline:1px solid var(--amber);outline-offset:2px}
+.chapter[aria-current=true] .elapsed{color:var(--amber)}
 .thumb{display:block;background-image:url('/art/places.webp');aspect-ratio:16/9;background-size:800% 900%;width:4.5rem;flex-shrink:0;border-radius:2px}
 @media (max-width:900px) {
   :root{--edge:max(4vw,1.1rem,env(safe-area-inset-left))}
@@ -148,7 +151,8 @@ textarea.copy{position:fixed;top:0;left:0;opacity:0}
   #windows{align-items:center;gap:.44rem}
   .window{width:min(14.7vw,4.4rem)}
   .vistaLabel{font-size:.86rem}
-  .cinemaCommands{gap:.4rem;left:3vw;right:3vw}
+  .cinemaCommands{gap:.4rem;left:max(3vw,env(safe-area-inset-left));right:max(3vw,env(safe-area-inset-right))}
+  .cinemaCommands .tool,.cinemaCommands .miniPlay,.clipInfo{min-height:44px;min-width:44px}
   .cinemaCommands:has(.clipInfo) .miniPlay span{display:none}
   .miniPlay,.clipInfo{padding:.53rem .8rem;min-height:2.5rem}
   .clipInfo{max-width:calc(100vw - 13.55rem);font-size:.86rem}
@@ -171,4 +175,3 @@ textarea.copy{position:fixed;top:0;left:0;opacity:0}
   .duration{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-

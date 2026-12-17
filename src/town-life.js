@@ -24,6 +24,7 @@ export function roster(original) {
   // The browser collision floor follows the sloping stones, not the native
   // simplified plaza. Move the studio usher out of the first row of seats.
   for(const person of residents) {
+    if(person.id==='Nell')person.a=person.b=[5.96,-3.24,26.51];
     if(person.id==='Ada')person.a=person.b=[-48.38,-15.39,26.68];
     if(person.id==='Rafe')person.a=person.b=[-48.39,-25.13,26.99];
     if(person.id==='June')person.b=[-42.86,-18.44,26.58];
@@ -51,8 +52,8 @@ export function roster(original) {
     return guest;
   }
   // Walk to the mill. The open central lane stays usable on horseback.
-  place('Orla',BAKER,3.31,2.93,-128,'wave','Mallow likes apples. Save one for the ride.',12);
-  place('Bram',PORTER,7.11,-2.91,20,'chat','Keep clear of the wheels. These cobbles make the carts run away.');
+  place('Orla',BAKER,3.31,2.48,-128,'wave','Mallow likes apples. Save one for the ride.',12);
+  place('Bram',PORTER,6.91,-2.91,196,'chat','Keep clear of the wheels. These cobbles make the carts run away.');
   place('Ruth',STEWARD,10.61,3.47,-105,'book','Ren is waiting by the clock in Shiftbell Square.',12);
   place('Art',OPERATOR,11.62,3.03,151,'chat','Only six minutes since the whistle and my feet already hurt.');
   place('Theo',BAKER,13.7,-3.4,88,'bread','Fresh rolls! The first tray went straight to the platform.',19);
@@ -84,7 +85,7 @@ export function roster(original) {
 
   // Pedestrians use the central aisle and their own strip behind each bench.
   level=squareY;
-  place('Mae',BAKER,-51.3,-25.38,9,'bread','Try the cinnamon loaf. The crust keeps well on a long journey.');
+  place('Mae',BAKER,-51.3,-25.23,9,'bread','Try the cinnamon loaf. The crust keeps well on a long journey.');
   place('Pip',OPERATOR,-51.52,-24.37,-56,'chat','The boys down at the mill ordered twenty loaves. Twenty!');
   place('Cleo',STEWARD,-50.96,-21.75,3,'book','If anyone asks, my stall takes old rail tokens.');
   place('Lev',PORTER,-52.2,-20.97,-23,'crate','Mind the nails. I’ve still got a few lids to put on.');

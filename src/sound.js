@@ -1,5 +1,6 @@
 import {clamp,smooth,mix,range,getFile,readData,TAU} from './field.js';
 import {memory} from './save.js';
+import {ceremonySound} from './ceremony-sound.js';
 
 const SOURCE_RATE=48000;
 const RECHECK=.093;
@@ -22,7 +23,7 @@ const side=(actor,x,z)=>{
 export function score(world) {
   const {app,actor}=world;
   const cache=new Map(),beds=new Map(),voices=new Map(),dead=new Set();
-  let engine,mixBus,safety,air,samples,enabled=memory.sound,music=memory.music,muted=false;
+  let engine,mixBus,ceremony,safety,air,samples,enabled=memory.sound,music=memory.music,muted=false;
   let lastStep=actor.stride,foot=0,next=0,beat=0,lastBeat=0,swells=0;
   const active=()=>enabled&&!muted&&engine;
   function open() {
@@ -32,6 +33,7 @@ export function score(world) {
     safety.threshold.value=-7;safety.knee.value=5;safety.ratio.value=8;
     safety.attack.value=.003;safety.release.value=.126;
     mixBus=engine.createGain();mixBus.gain.value=0;
+    ceremony=ceremonySound(world,mixBus);
     mixBus.connect(safety);safety.connect(engine.destination);
     air=engine.createDelay(.065);air.delayTime.value=.045;
     const reflections=engine.createGain();reflections.gain.value=0;
@@ -42,6 +44,7 @@ export function score(world) {
   }
   function gain() {
     if(!mixBus)return;
+    if(!active())ceremony?.reset();
     mixBus.gain.setTargetAtTime(active()?GAIN:0,engine.currentTime,active()?.085:.022);
     next=0;
   }
@@ -189,6 +192,7 @@ export function score(world) {
     if(!enabled||muted)return;
     open();
     if(!engine||engine.state!=='running')return;
+    ceremony.update(t);
     movement();
     if(next>t&&next<t+.15)return;
     next=t+RECHECK;
@@ -219,7 +223,6 @@ export function score(world) {
     for(const name of ['Basin','Wings','Carriage'])bed(name,events[name]||0);
     pulse(t);
   }
-  return {open,set,stop,effect,click,pause,update,hoof,
-    get output(){return safety},get failed(){return [...dead]},get sources(){return [...beds.keys()]}};
+  return {open,set,stop,effect,click,pause,update,hoof,resetShow(){ceremony?.reset()},
+    get output(){return safety},get bus(){return mixBus},get failed(){return [...dead]},get sources(){return [...beds.keys()]}};
 }
-

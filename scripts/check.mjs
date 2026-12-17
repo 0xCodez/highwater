@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {strict as assert} from 'node:assert';
 import {fileURLToPath} from 'node:url';
+import {decodeModel} from '../src/model-codec.js';
 
 const folder=fileURLToPath(new URL('../public/',import.meta.url));
 const read=relative=>readFileSync(folder+relative);
@@ -38,7 +39,7 @@ for(const [key,meta] of Object.entries(resources.banks)) {
   assert.equal(JSON.parse(mesh.toString('utf8',8,mesh.readUInt32LE(4)+8)).mesh.length,meta.items);
 }
 for(const person of ['Traveller',...new Set(atlas.people.map(entry=>entry.wardrobe))]) {
-  const gltf=gunzipSync(read('cast/'+person+'.body'));
+  const gltf=Buffer.from(await decodeModel(read('cast/'+person+'.body')));
   assert.equal(gltf.toString('ascii',0,4),'glTF');
   assert.equal(gltf.readUInt32LE(8),gltf.length);
   const config=JSON.parse(gltf.toString('utf8',20,20+gltf.readUInt32LE(12)));

@@ -11,7 +11,8 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node scripts/check.mjs && node --test scripts/*.test.mjs",
     "test:browser": "node scripts/smoke.mjs",
-    "assets": "node scripts/manifest.mjs"
+    "assets": "node scripts/manifest.mjs",
+    "visits": "node scripts/visits.mjs"
   },
   "engines": {
     "node": "^22.12.0 || >=24"

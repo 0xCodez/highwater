@@ -1,11 +1,13 @@
 import './screen.css';
+import {visitSignals} from './visits.js';
 import './panels.css';
 import './play.css';
+import './life.css';
 import {routes,startRoute} from './stories.js';
 import {memory,save} from './save.js';
 import {$,button,keyed,label,node,notice,placeName,fullscreen} from './ui.js';
 import {icon,emblem} from './marks.js';
-import {cinema} from './cinema.js';
+import {cinema,trailerLength} from './cinema.js';
 import {directory,pause,help,credits,settings} from './panels.js';
 
 const TIMELINE={crossfade:780,coverDwell:900,toast:2600,focus:160};
@@ -81,8 +83,9 @@ const app={
   async start(id=1,options={}) {
     if(!this.data||this.mode==='loading')return;
     if(!Number.isInteger(id)||id<1||id>this.data.landmarks.length)id=1;
-    if(memory.sound)armSound();
-    if(this.world) {
+    if(memory.sound&&navigator.userActivation?.hasBeenActive!==false)armSound();
+    const spot=this.world?.destination(id,options);
+    if(this.world&&!this.world.scenery.relevant(spot).length) {
       this.world.warp(id,options);
       this.show('play');
       return;
@@ -98,6 +101,15 @@ const app={
     track.setAttribute('aria-label',report.textContent);
     body.append(symbol,line,track,report);cover.append(body);this.panel.append(cover);
     try {
+      if(this.world) {
+        report.textContent='Preparing the district';
+        await this.world.scenery.prepare(spot,value=>{
+          track.value=value;report.textContent='Preparing the district  ·  '+Math.round(100*value)+'%';
+        });
+        this.world.warp(id,options);
+        this.show('play');
+        return;
+      }
       const {enter}=await import('./world.js');
       const progress={environment:0,characters:0,materials:0};
       const step=(name,value)=>{
@@ -112,6 +124,7 @@ const app={
       this.world=await enter(this,id,options,step);
       this.canvas.hidden=false;
       this.show('play');
+      firstPlayableFrame();
     } catch(error) {
       console.error(error);
       const blocked=/WebGL|context/i.test(error.message);
@@ -174,7 +187,7 @@ function titleScreen() {
   const start=memory.current;
   const begin=button(start?'Continue':'Start journey','dial',()=>app.start(start?.point||1,start?{resume:start}:{}),'primary',true,24);
   const teaser=button('Trailer','play',()=>app.playFilm(),'watch',true,19);
-  teaser.append(label('0:28','duration'));
+  teaser.append(label(trailerLength(),'duration'));
   $('startActions').replaceChildren(begin,teaser);
   const choices=[
     button('World map','map',()=>app.map(),'footerLink',true,21),
@@ -214,14 +227,14 @@ function route() {
   if(kind==='stories')return app.map(null,'stories');
   const route=routes().find(entry=>entry.link===window.location.hash.slice(1));
   if(route)return startRoute(app,route);
-  if(kind==='trailer')return app.playFilm();
+  if(kind==='trailer')return app.playFilm(key);
 }
 document.addEventListener('keydown',event=>{
   if(event.altKey||event.metaKey||!app.data)return;
   if(app.mode==='play'||app.mode==='loading')return;
   if(event.code==='Tab') {
     const target=app.mode==='home'?app.home:app.panel;
-    const focusable=Array.from(target.querySelectorAll('button:not(:disabled),input,video')).filter(n=>n.offsetParent!==null);
+    const focusable=Array.from(target.querySelectorAll('button:not(:disabled),input,video')).filter(n=>n.offsetParent!==null&&!n.closest('[inert]'));
     const edge=event.shiftKey?0:focusable.length-1;
     if(focusable[edge]===document.activeElement){event.preventDefault();focusable[focusable.length-1-edge]?.focus()}
     return;
@@ -241,6 +254,7 @@ document.addEventListener('fullscreenchange',()=>{if(app.mode==='home')titleScre
 window.addEventListener('hashchange',route);
 
 app.menu();
+const firstPlayableFrame=visitSignals();
 Promise.all([read('world/atlas.json'),read('cinema/chapters.json'),read('cinema/stream.json')]).then(([data,book,streamInfo])=>{
   Object.assign(app,{data,book,streamInfo});
   titleScreen();
@@ -251,4 +265,3 @@ Promise.all([read('world/atlas.json'),read('cinema/chapters.json'),read('cinema/
   console.error(error);
   $('startActions').replaceChildren(button('Reload','dial',()=>location.reload(),'primary',true));
 });
-

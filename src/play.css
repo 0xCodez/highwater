@@ -5,14 +5,20 @@
 #indicators.clear>:not(.controlStrip),#indicators.clear .controlStrip>button:not(:last-child){display:none}
 #indicators.clear:not(.touch) .controlStrip{display:none}
 .controlStrip,.wayName,.touchButtons,.choices,.hintStrip,.tracking,.talk,.stick{position:absolute;display:flex;align-items:center}
-.wayName{left:var(--margin);top:var(--ceil)}
-#indicators .where{height:2.8rem;border-radius:2rem;font-size:1rem;letter-spacing:.012em;padding:.2rem 3.21rem .2rem 1.06rem;gap:.635rem}
+.wayName{left:var(--margin);top:var(--ceil);height:2.8rem;max-width:calc(100% - var(--margin) * 2 - 13.5rem);border-radius:2rem;background:rgb(12 22 22 / .77);border:1px solid var(--stroke);box-shadow:0 1px 9px rgb(0 0 0/.1);backdrop-filter:blur(8px)}
+#indicators .where{min-width:0;height:100%;border-radius:2rem;font-size:.94rem;letter-spacing:.01em;padding:.2rem .83rem .2rem .97rem;gap:.53rem}
+#indicators .wayName button{box-shadow:none;background:transparent;backdrop-filter:none;border:0}
+#indicators .wayName button:hover{background:rgb(255 249 226 / .07)}
+.where svg,.where kbd{flex-shrink:0}
+.where span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .where svg,.toTarget{color:var(--amber)}
 #indicators kbd{color:var(--paper);background:rgb(255 249 226 / .09);border:1px solid rgb(255 249 226 / .37);box-shadow:none;font:540 .815rem/1.62 -apple-system,BlinkMacSystemFont,Arial,sans-serif;border-radius:5px;min-width:1.55rem;text-align:center;display:inline-block;padding:0 .31rem}
-#indicators .wayName kbd{position:absolute;right:1rem}
+#indicators .wayName kbd{font-size:.74rem;line-height:1.48;min-width:1.32rem;padding:0 .22rem}
+#indicators .wayName .wallet{height:100%;padding-inline:.84rem .96rem;flex:none}
+#indicators .wayName .wallet:before{content:'';height:1.12rem;border-left:1px solid var(--stroke);margin:0 .1rem 0 -.84rem}
 .controlStrip{right:var(--margin);top:var(--ceil);gap:.48rem}
 #indicators .tool{min-width:2.8rem;height:2.8rem}
-.choices{left:50%;transform:translateX(-50%);bottom:max(9.6%,env(safe-area-inset-bottom));justify-content:center;gap:.47rem}
+.choices{left:50%;transform:translateX(-50%);bottom:max(9.6%,4.5rem,env(safe-area-inset-bottom));justify-content:center;gap:.47rem}
 .prompt{border-radius:.61rem;min-height:2.9rem;font-size:.97rem;padding:.43rem 1rem;white-space:normal}
 .hintStrip,.tracking{left:50%;transform:translateX(-50%);gap:1.08rem;bottom:var(--ceil);padding:.54rem 1rem;border-radius:.52rem;font-size:.85rem}
 .tracking{bottom:auto;top:var(--ceil);gap:.6rem;height:2.8rem;max-width:44vw;border-radius:2rem}
@@ -37,8 +43,8 @@
 }
 @media(max-width:640px),(max-height:450px){
   #indicators .tool{min-width:2.42rem;height:2.42rem}
-  #indicators .where{height:2.42rem;max-width:calc(100vw - 13.05rem);padding:0 .7rem;gap:.45rem;font-size:.84rem}
-  .where span{overflow:hidden;text-overflow:ellipsis}
+  #indicators .wayName{height:2.42rem;max-width:calc(100% - var(--margin) * 2 - 10.97rem)}
+  #indicators .wayName .where{padding:0 .69rem;gap:.4rem;font-size:.84rem}
   #indicators .wayName kbd{display:none}
   .choices{flex-direction:column}
   .prompt{max-width:min(72vw,18rem);font-size:.86rem}
@@ -55,9 +61,9 @@
 #indicators .whistle{position:absolute;bottom:var(--ceil);left:var(--margin)}
 #indicators:not(.touch) .whistle{border-radius:1.8rem;gap:.6rem;padding:0 .91rem}
 #indicators .touchButtons .avoid,#indicators .touchButtons .strike{display:none}
-#indicators.fighting.touch .touchButtons .avoid,#indicators.fighting.touch .touchButtons .strike{display:flex}
+#indicators.onFoot.fighting.touch .touchButtons .avoid{display:flex}
 #indicators.fighting.touch .touchButtons .strike{min-width:4rem;height:4rem;color:var(--amber);border-color:var(--amber)}
-#indicators.fighting.touch .touchButtons .tool:first-child{display:none}
+#indicators.fighting.touch.onFoot .touchButtons .tool:first-child{display:none}
 #indicators.touch .whistle{height:3.35rem;min-width:3.35rem;bottom:max(1.45rem,env(safe-area-inset-bottom))}
 #indicators.touch .armBadge{inset:auto auto max(1.45rem,env(safe-area-inset-bottom)) calc(var(--margin) + 3.94rem)}
 #indicators.touch.fighting .armBadge{left:var(--margin)}
@@ -71,8 +77,8 @@
 
 #game.inWorld #notice{top:auto;bottom:max(1.3rem,env(safe-area-inset-bottom));max-width:min(57vw,40rem);width:max-content}
 #game.inWorld:has(.hintStrip:not([hidden])) #notice{bottom:calc(4rem + var(--ceil,1.2rem))}
-#game.inWorld:has(.touch) #notice{top:4.4rem;bottom:auto;font-size:.88rem;max-width:72vw}
-#game.inWorld:has(.touch .tracking:not([hidden])) #notice{top:7.1rem}
+#game.inWorld:has(.touch) #notice{top:calc(max(.9rem,env(safe-area-inset-top)) + 3.5rem);bottom:auto;font-size:.88rem;max-width:72vw}
+#game.inWorld:has(.touch .tracking:not([hidden])) #notice{top:calc(max(.9rem,env(safe-area-inset-top)) + 6.2rem);bottom:auto}
 #game.inWorld:has(#indicators.clear) #notice{display:none}
 @media(max-width:740px){
   #game.inWorld #notice{bottom:auto;top:4.1rem}
@@ -83,4 +89,50 @@
 #game #indicators.touch .armBadge{right:auto;bottom:max(1.45rem,env(safe-area-inset-bottom))}
 @media(max-width:640px),(max-height:450px){
   #game #indicators.touch .armBadge{bottom:max(.85rem,env(safe-area-inset-bottom));min-width:2.92rem;height:2.92rem}
+}
+
+#indicators.touch.precision .touchButtons .strike{color:var(--amber);border-color:var(--amber)}
+#indicators.touch .touchButtons .aim[aria-pressed="true"]{background:var(--amber);color:var(--ink);text-shadow:none}
+#indicators.touch.precision .touchButtons .tool:first-child{display:none}
+#indicators.touch.precision.fighting .touchButtons .up{display:none}
+#indicators.touch.precision .touchButtons .aim{border-color:var(--amber)}
+@media(max-width:395px){
+  #indicators.touch.precision .touchButtons .tool:nth-child(2){display:none}
+}
+
+#indicators.touch.onFoot .touchButtons .strike{display:flex}
+#indicators.touch.aboard .touchButtons .up,#indicators.touch.aboard .whistle,#indicators.aboard .armBadge{display:none}
+@media(max-width:390px){
+  #indicators.touch.onFoot .touchButtons .tool:first-child{display:none}
+}
+
+
+/* Keep the view and drive controls under the thumb aboard vehicles. On foot,
+   show the secondary actions as a single flyout next to the equipment slot. */
+#indicators.touch {--padSize:max(44px,3.1rem);--padBase:max(1.45rem,env(safe-area-inset-bottom))}
+#indicators.touch .controlStrip>button:not(:last-child),
+#indicators.touch.onFoot .touchButtons>.tool:nth-child(-n+2){display:none}
+#indicators.touch .controlStrip .tool{min-width:44px;height:44px}
+#indicators.touch .quickToggle{position:absolute;left:var(--margin);bottom:var(--padBase);
+  height:var(--padSize);width:var(--padSize);border-radius:50%}
+#indicators.touch .quickToggle[aria-expanded=true]{color:var(--amber);border-color:var(--amber)}
+#indicators.touch .quickList{pointer-events:auto;position:absolute;z-index:4;left:var(--margin);
+  bottom:calc(var(--padBase) + var(--padSize) + .6rem);display:flex;flex-direction:column;
+  border-radius:1.05rem;background:rgb(11 22 24 / .9);border:1px solid var(--stroke);
+  padding:.3rem;backdrop-filter:blur(13px);box-shadow:0 6px 22px rgb(0 0 0/.18)}
+#indicators.touch .quickList .quickItem{position:static;border-radius:.82rem;min-width:9.3rem;
+  min-height:44px;height:2.94rem;justify-content:flex-start;padding:0 .87rem;font-size:.94rem}
+#indicators.touch .quickItem>svg{color:var(--amber)}
+#indicators.touch .quickItem[aria-pressed=true]{background:rgb(227 195 122/.12);color:var(--amber)}
+#indicators.touch.quickOpen :is(.choices,.hintStrip,.talk){visibility:hidden}
+#game #indicators.touch .armBadge{bottom:var(--padBase);width:var(--padSize);min-width:0;
+  height:var(--padSize);padding:.53rem;border-radius:50%;left:var(--margin)}
+#game #indicators.touch:has(.quickToggle:not([hidden])) .armBadge{left:calc(var(--margin) + var(--padSize) + .48rem)}
+#indicators.touch .touchButtons{bottom:var(--padBase);gap:clamp(5px,1.25vw,10px)}
+#indicators.touch .touchButtons>.tool{min-width:var(--padSize);height:var(--padSize)}
+#indicators.touch .touchButtons>.tool.up{min-width:calc(var(--padSize) + 6px);height:calc(var(--padSize) + 6px)}
+#indicators.touch .choices{bottom:calc(var(--padBase) + var(--padSize) + 1.02rem);gap:.34rem;align-items:flex-end}
+#indicators.touch .choices .prompt{min-height:44px;padding:.47rem .9rem;font-size:.91rem;border-radius:1.1rem}
+@media(max-width:640px),(max-height:450px){
+  #indicators.touch{--padBase:max(.85rem,env(safe-area-inset-bottom));--padSize:45px}
 }

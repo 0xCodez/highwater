@@ -43,5 +43,7 @@ export const zone = (x,z)=>x<270 ? 'west' : z>266&&x>415 ? 'south' : 'east';
 export function arrival(data,point) {
   const [,x,z,azimuth,elevation]=data.landmarks[point-1];
   const sample=data.points[clamp(Math.round(x)+50,0,data.points.length-1)];
-  return [x,z,azimuth??(x<242?sample[3]:0),elevation??(x>=259&&x<=465?7.65:x>465?12.62:sample[2])];
+  // Stand clear of the bevel on the foot of Kestrel's boarding ramp.
+  const east=point===52?x+.1:x;
+  return [east,z,azimuth??(x<242?sample[3]:0),elevation??(x>=259&&x<=465?7.65:x>465?12.62:sample[2])];
 }

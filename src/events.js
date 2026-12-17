@@ -1,11 +1,19 @@
+import {memory,save} from './save.js';
 import {clamp,range,smooth} from './field.js';
+import {meadow} from './event-meadow.js';
+import {washroom} from './event-mirror.js';
+import {airService} from './event-flight.js';
+import {procession} from './event-parade.js';
 import {railway} from './event-rail.js';
 import {outlands} from './event-outlands.js';
 import {fieldDevices} from './event-devices.js';
+import {marine} from './marine.js';
+import {repose} from './repose.js';
+import {motor} from './motor.js';
 import {apertures} from './event-lifts.js';
 
 const INPUT_GAP=.184;
-const AMBIENCE={Fire:0,Record:0,Receiver:0,Gates:0,Basin:0,Roll:0,Sky:0,Carriage:0,Train:0,Wings:0};
+const AMBIENCE={Fire:0,Record:0,Basin:0,Sky:0,Carriage:0,Train:0,Wings:0};
 const NO_ACTIONS=[];
 
 // One passenger at a time. Boarding cancels cruise and stops vertical
@@ -22,9 +30,18 @@ export function mechanisms(world) {
     },
     stop(name){app.audio?.stop?.(name)},
     board(vehicle,first=true) {
-      if(api.vehicle||world.ride?.active||world.combat?.active)return false;
+      if(api.vehicle||world.ride?.active||world.combat?.active||world.watch?.active)return false;
+      if((vehicle.kind==='motor'||vehicle.kind==='marine')&&world.village?.inside?.kind==='house')return false;
       previousView=actor.first;
       api.vehicle=vehicle;
+      if(!world.frozen) {
+        const ride=vehicle.kind==='motor'?'van':vehicle.kind==='marine'?'boat':
+          vehicle.name==='Lake Limited'?'train':/chariot/i.test(vehicle.name)?'chariot':/Kestrel/i.test(vehicle.name)?'kestrel':null;
+        if(ride){
+          if(!Array.isArray(memory.rides))memory.rides=[];
+          if(!memory.rides.includes(ride)){memory.rides.push(ride);save()}
+        }
+      }
       world.keys.input.auto=false;
       world.speech=null;
       actor.view(first);
@@ -56,7 +73,7 @@ export function mechanisms(world) {
       for(const system of systems)system.after?.(dt,t);
     },
     render(t) {
-      for(const system of systems)system.render?.(t);
+      mirror.render(t);
     },
     commands() {
       if(api.vehicle)return api.vehicle.commands();
@@ -80,10 +97,12 @@ export function mechanisms(world) {
       api.vehicle=null;
       lastUse=-Infinity;
       Object.assign(api.ambience,AMBIENCE);
+      mirror.reset();
       for(const system of systems)system.reset?.();
     }
   };
   const devices=fieldDevices(world,api);
-  const systems=[apertures(world,api),railway(world,api),outlands(world,api),devices];
+  const mirror=washroom(world);
+  const systems=[apertures(world,api),motor(world,api),repose(world,api),railway(world,api),procession(world,api),marine(world,api),airService(world,api),outlands(world,api),meadow(world,api,devices),devices];
   return api;
 }

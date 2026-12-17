@@ -3,6 +3,13 @@ import {button,copyLocation,fullscreen,label,node,placeName,thumbnail} from './u
 
 const CLOCK=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const ROOT='./cinema/';
+export const SHORTS=[
+  {id:'sunwheel',name:'The Sunwheel',seconds:22,place:49},
+  {id:'launch',name:'Launch',seconds:28.8,place:10},
+  {id:'mallow',name:'Mallow',seconds:13.4,place:1},
+  {id:'first-light',name:'First Light',seconds:28,place:3}
+];
+export const trailerLength=()=>CLOCK(Math.round(SHORTS[0].seconds));
 const segmentsPath=i=>ROOT+'roll'+String(i).padStart(3,'0')+'.m4s';
 async function load(url,signal) {
   const response=await fetch(url,{signal});
@@ -12,7 +19,7 @@ async function load(url,signal) {
 
 // Native HLS on Apple platforms. In other browsers queue only the current and
 // next fragments. One SourceBuffer and one 48 kHz clock, even at hard seeks.
-function stream(video,info,initial,onError) {
+function stream(video,info,initial,onError,short) {
   const events=new AbortController();
   const {signal}=events;
   const mime='video/mp4; codecs="'+(info?.codec??'')+'"';
@@ -34,7 +41,7 @@ function stream(video,info,initial,onError) {
     desired.time=t;
     if(video.readyState>0)video.currentTime=t;
   }
-  if(!info)video.src=ROOT+'first-light.mp4';
+  if(!info)video.src=ROOT+short.id+'.mp4';
   else if(apple) {
     attach();video.src=ROOT+'tour.m3u8';
   } else if(window.MediaSource?.isTypeSupported(mime)) {
@@ -95,7 +102,8 @@ function stream(video,info,initial,onError) {
 
 export function cinema(app,spot=0) {
   const {data,book,streamInfo}=app;
-  const tour=spot!==0;
+  const tour=Number.isInteger(spot)&&spot>0;
+  const film=SHORTS.find(item=>item.id===spot)??SHORTS[0];
   const scenes=book.chapters;
   let index=Math.max(0,scenes.findIndex(c=>c.point===spot));
   const box=node('section','cinema');
@@ -105,9 +113,9 @@ export function cinema(app,spot=0) {
   video.preload='auto';
   video.controls=true;
   video.muted=!memory.sound;
-  video.setAttribute('aria-label',tour?'The Long Way Home':'First Light');
+  video.setAttribute('aria-label',tour?'The Long Way Home':film.name);
   video.disablePictureInPicture=false;
-  if(!tour)video.poster=ROOT+'first-light.webp';
+  if(!tour)video.poster=ROOT+film.id+'.webp';
   const commands=node('div','cinemaCommands');
   const exit=button('Close','close',()=>app.back(),'tool edgebutton');
   const expand=button('Full screen','screen',()=>fullscreen(video),'tool edgebutton');
@@ -116,9 +124,10 @@ export function cinema(app,spot=0) {
   const center=button('Play','play',()=>kick(),'roundPlay',false,34);
   fallback.append(center);
   const cards=node('aside','chapters');
-  const go=button('Enter world','walk',()=>app.start(tour?scenes[index].point:1),'miniPlay',true,20);
+  const go=button('Enter world','walk',()=>film.id==='mallow'&&!tour?app.start(1,{at:[4.43,-.14,29,26.56],stable:true}):app.start(tour?scenes[index].point:film.place),'miniPlay',true,20);
   const current=button('', 'list',()=>showList(true),'clipInfo',true);
-  const share=button('Copy chapter link','share',()=>copyLocation(scenes[index].point,true),'tool edgebutton');
+  const share=button(tour?'Copy chapter link':'Copy film link','share',
+    ()=>copyLocation(scenes[index].point,true,tour?'':'trailer/'+film.id),'tool edgebutton');
   let hideTimer,guardUntil=0,active=-1,listing=false,returnPlay=false;
   function wake() {
     clearTimeout(hideTimer);
@@ -127,10 +136,21 @@ export function cinema(app,spot=0) {
   }
   function showList(open) {
     listing=open;cards.hidden=!open;
+    current.setAttribute('aria-expanded',String(open));
+    glass.inert=open;
+    if(!tour&&open)for(const image of cards.querySelectorAll('img[data-poster]')) {
+      image.src=image.dataset.poster;
+      delete image.dataset.poster;
+    }
     if(open) {
       returnPlay=!video.paused;video.pause();
-      cards.querySelector('.active')?.scrollIntoView({block:'center'});
-    }else if(returnPlay){kick();returnPlay=false}
+      const selected=cards.querySelector('.active');
+      selected?.scrollIntoView({block:'center'});
+      selected?.focus({preventScroll:true});
+    }else {
+      current.focus({preventScroll:true});
+      if(returnPlay){kick();returnPlay=false}
+    }
     wake();
   }
   function seek(choice) {
@@ -156,7 +176,7 @@ export function cinema(app,spot=0) {
   }
   function fail() {
     fallback.hidden=false;fallback.replaceChildren();
-    fallback.append(button('Reload video','film',()=>app.playFilm(tour?scenes[index].point:0),'miniPlay',true));
+    fallback.append(button('Reload video','film',()=>app.playFilm(tour?scenes[index].point:film.id),'miniPlay',true));
   }
   if(tour) {
     const head=node('div','railHeader');
@@ -173,31 +193,55 @@ export function cinema(app,spot=0) {
     cards.append(list);
     commands.append(current,go,share,expand,exit);
     reflect(true);
-  } else commands.append(go,expand,exit);
-  cards.hidden=true;
+  } else {
+    const head=node('div','railHeader');
+    head.append(node('h2','','Short films'),button('Hide films','close',()=>showList(false)));
+    const list=node('div','railBody');
+    for(const item of SHORTS) {
+      const playing=item===film;
+      const pick=button(item.name,null,()=>{
+        if(playing){reader.jump(0);showList(false);kick()}
+        else app.playFilm(item.id);
+      },'chapter'+(playing?' active':''),true,20);
+      const art=node('img','reelCover');
+      art.alt='';art.dataset.poster=ROOT+item.id+'.webp';
+      pick.prepend(art);
+      pick.append(label(CLOCK(Math.round(item.seconds)),'elapsed'));
+      if(playing)pick.setAttribute('aria-current','true');
+      list.append(pick);
+    }
+    list.append(button('World tour · 69 chapters','map',()=>app.playFilm(1),'chapter',true));
+    cards.append(head,list);
+    current.querySelector('span').textContent='Films';
+    current.title='Short films';
+    current.setAttribute('aria-label','Short films');
+    commands.append(current,go,share,expand,exit);
+  }
+  cards.hidden=true;current.setAttribute('aria-expanded','false');
   glass.append(video,commands,fallback);
   box.append(glass,cards);
   app.panel.replaceChildren(box);
-  const reader=stream(video,tour?streamInfo:null,tour?scenes[index].time:0,fail);
+  const reader=stream(video,tour?streamInfo:null,tour?scenes[index].time:0,fail,film);
   video.ontimeupdate=()=>reflect();
   video.onplaying=()=>{wake();fallback.hidden=true};
   video.onpause=wake;
-  video.onended=()=>{wake();if(tour)showList(true)};
+  video.onended=()=>{wake();showList(true)};
   video.onvolumechange=()=>{memory.sound=!video.muted&&video.volume>0;save()};
   box.addEventListener('pointermove',wake);
   box.addEventListener('pointerdown',wake);
   box.addEventListener('focusin',wake);
   app.modalKeys=event=>{
+    if(listing&&event.code!=='KeyC'&&event.code!=='Escape')return false;
     switch(event.code) {
       case 'Escape':if(listing)showList(false);else app.back();return true;
       case 'Space':case 'KeyK':if(video.paused)kick();else video.pause();return true;
       case 'KeyF':fullscreen(video);return true;
       case 'KeyM':video.muted=!video.muted;return true;
-      case 'KeyC':if(tour)showList(!listing);return true;
+      case 'KeyC':showList(!listing);return true;
       case 'ArrowLeft':case 'ArrowRight':{
         const sign=event.code==='ArrowLeft'?-1:1;
         if(tour&&!event.shiftKey)seek(index+sign);
-        else reader.jump(Math.max(0,Math.min(video.currentTime+5*sign,video.duration||28)));
+        else reader.jump(Math.max(0,Math.min(video.currentTime+5*sign,video.duration||film.seconds)));
         return true;
       }
     }

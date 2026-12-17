@@ -11,7 +11,11 @@
 .trialGauge.dodge{color:var(--quick);margin-top:.13rem}
 .trialLevel,.trialLevel i{display:block;background:var(--rail);height:.33rem;flex:1;overflow:hidden;border-radius:.18rem}
 .trialLevel i{height:100%;background:currentColor;transform-origin:left;transition:transform .086s ease-out}
-.dodge .trialLevel{height:.21rem}
+.dodge .trialLevel,.guard .trialLevel{height:.21rem}
+.trialGauge.guard{color:var(--paper);opacity:.71}
+.trialGauge.guard.braced{opacity:1}
+.trialGauge.guard.broken{color:var(--alarm);opacity:1}
+.trialGauge.guard[hidden]{display:none}
 .trialPanel.critical .health{color:var(--alarm)}
 .trialAssist{display:block;margin-top:.33rem;font-size:.79rem;color:var(--paper)}
 .trialShade{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 46%,rgb(190 50 27/.44) 81%,rgb(186 49 30/.95));opacity:0}
@@ -41,3 +45,22 @@
 }
 @media(max-height:480px){.trialMessage,#indicators.touch .trialMessage{bottom:var(--ceil);max-width:37vw;padding:.41rem .65rem}}
 @media(prefers-reduced-motion:reduce){.trialShade{display:none}.trialLevel i{transition:none}}
+/* Reserve the lower third for action hints. A recent system notice may
+   still be fading out when the next round starts. */
+#game.inWorld:has(#indicators:is(.inTrial,.trialSummary)) #notice{top:max(1.46rem,env(safe-area-inset-top));bottom:auto;max-width:34vw}
+@media(max-width:890px){
+  #game.inWorld:has(#indicators:is(.inTrial,.trialSummary)) #notice{left:auto;right:.9rem;top:4.1rem;transform:none;max-width:38vw}
+}
+@media(max-width:360px){#game.inWorld:has(#indicators:is(.inTrial,.trialSummary)) #notice{top:9.1rem;max-width:67vw}}
+.dartReticle{pointer-events:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--paper);z-index:4;filter:drop-shadow(0 1px 1px rgb(5 14 16/.84)) drop-shadow(0 0 1px rgb(8 13 18/.72))}
+.dartReticle svg{display:block;width:58px;height:58px}
+.dartReticle.onPilot{color:rgb(151 245 219)}
+.dartReticle.onCore,.dartReticle.dartCritical .dartHit{color:var(--amber)}
+.dartReticle .dartCore{display:none}
+.dartReticle.onCore .dartCore{display:block}
+.dartHit,.dartReload{opacity:0;color:var(--paper)}
+.dartReload{stroke-width:1.4}
+#indicators .dartReticle:not([hidden])~.trialLayer .pilotPlate{z-index:2}
+.trialThreat{position:absolute;left:0;top:calc(100% + .4rem);padding:.38rem .7rem;border-radius:.55rem;border:1px solid currentColor;background:rgb(12 22 23/.89);font-size:.79rem;line-height:1.2;font-weight:600;letter-spacing:.02em;color:var(--alarm)}
+.trialThreat.ready{background:var(--amber);border-color:var(--amber);color:var(--ink)}
+.pilotPlate.incoming .trialLevel i{filter:brightness(1.187)}
