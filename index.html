@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="Explore Highwater on foot, by train and by air. Meet your companions and uncover the secrets of the valley.">
+    <title>Highwater · Astra Studio</title>
+    <link rel="preload" as="image" href="./art/pass.webp" fetchpriority="high">
+    <link rel="icon" href="data:,">
+  </head>
+  <body>
+    <main id="game">
+      <div id="landscape"></div>
+      <section id="titleScreen">
+        <div id="panorama" aria-hidden="true"></div>
+        <div class="shade"></div>
+        <div id="mast">
+          <div class="studio"></div>
+          <nav id="quick"></nav>
+        </div>
+        <div id="invitation">
+          <h1>Highwater</h1>
+          <div id="startActions"></div>
+        </div>
+        <div id="foot">
+          <div id="mainLinks"></div>
+          <div id="windows"></div>
+        </div>
+      </section>
+      <div id="indicators" hidden></div>
+      <section id="overlay" hidden></section>
+      <div id="notice" aria-live="polite" role="status"></div>
+    </main>
+    <noscript>Turn on JavaScript to play Highwater.</noscript>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+.trialLayer{position:absolute;inset:0;pointer-events:none;color:var(--paper);--alarm:rgb(255 145 105);--quick:rgb(149 222 213);--rail:rgb(241 232 211/.23)}
+#indicators.inTrial .hintStrip,#indicators.inTrial .tracking{display:none}
+.trialPanel,.pilotPlate,.trialMessage{border:1px solid var(--stroke);background:rgb(12 22 23/.79);box-shadow:0 2px 6px rgb(0 0 0/.08);position:absolute}
+.trialPanel{top:calc(var(--ceil) + 3.36rem);left:var(--margin);border-radius:.79rem;min-width:13.8rem;padding:.49rem .78rem .64rem;backdrop-filter:blur(6px)}
+.trialHeader{display:flex;align-items:center;gap:.7rem;margin-bottom:.24rem}
+.trialName{font-size:.92rem;letter-spacing:.015em;font-weight:550}
+.trialWave{font-size:.81rem;font-variant-numeric:tabular-nums;margin-left:auto;color:var(--amber)}
+#indicators .leaveTrial{padding:.31rem;margin:-.31rem -.31rem -.31rem -.09rem;border-radius:.48rem}
+#indicators .leaveTrial kbd{line-height:1.47;min-width:1.38rem;font-size:.78rem}
+.trialGauge{height:1rem;display:flex;align-items:center;color:var(--amber);gap:.52rem}
+.trialGauge.dodge{color:var(--quick);margin-top:.13rem}
+.trialLevel,.trialLevel i{display:block;background:var(--rail);height:.33rem;flex:1;overflow:hidden;border-radius:.18rem}
+.trialLevel i{height:100%;background:currentColor;transform-origin:left;transition:transform .086s ease-out}
+.dodge .trialLevel{height:.21rem}
+.trialPanel.critical .health{color:var(--alarm)}
+.trialAssist{display:block;margin-top:.33rem;font-size:.79rem;color:var(--paper)}
+.trialShade{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 46%,rgb(190 50 27/.44) 81%,rgb(186 49 30/.95));opacity:0}
+.pilotPlate{position:absolute;top:0;left:0;color:var(--amber);width:3.61rem;padding:.18rem;border-radius:.32rem;z-index:1}
+.pilotPlate.marked,.pilotPlate.incoming{width:5.95rem;padding:.29rem .37rem .38rem;z-index:2}
+.pilotPlate.incoming{color:var(--alarm);border-color:currentColor;z-index:3}
+.pilotLabel{display:flex;gap:.19rem;align-items:center;justify-content:center;font-size:.75rem;font-weight:545;line-height:1.25;margin-bottom:.22rem;color:var(--paper)}
+.pilotCrest{color:var(--quick)}
+.pilotPlate.incoming .pilotCrest{color:var(--alarm)}
+.pilotCrest svg{width:.875rem;height:.875rem}
+.pilotCrest:empty{display:none}
+.pilotPlate .trialLevel{height:.238rem}
+.pilotPlate .pilotArmour{color:var(--quick);height:.18rem;margin-top:.128rem}
+.trialMessage{bottom:var(--ceil);left:50%;transform:translateX(-50%);padding:.62rem 1rem;font-size:.9rem;border-radius:.65rem;text-align:center;line-height:1.35;max-width:40vw}
+.trialLayer .trialPanel{z-index:4}
+#indicators.touch .trialMessage{bottom:20%;max-width:60vw}
+#indicators.touch .leaveTrial{min-width:2.25rem;height:1.95rem}
+@media(max-width:650px),(max-height:480px){
+  .trialPanel{min-width:11.35rem;padding:.42rem .56rem .52rem;top:calc(var(--ceil) + 2.8rem)}
+  .trialName{font-size:.825rem}
+  .trialHeader{gap:.49rem;margin-bottom:.14rem}
+  .trialWave,.trialAssist{font-size:.725rem}
+  .trialGauge{gap:.37rem;height:.899rem}
+  .pilotPlate.marked,.pilotPlate.incoming{width:5.3rem}
+  .pilotLabel{font-size:.688rem}
+  .trialMessage,#indicators.touch .trialMessage{bottom:calc(var(--ceil) + 4.75rem);max-width:65vw;font-size:.81rem;width:max-content}
+}
+@media(max-height:480px){.trialMessage,#indicators.touch .trialMessage{bottom:var(--ceil);max-width:37vw;padding:.41rem .65rem}}
+@media(prefers-reduced-motion:reduce){.trialShade{display:none}.trialLevel i{transition:none}}

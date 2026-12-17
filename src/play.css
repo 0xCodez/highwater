@@ -1,0 +1,86 @@
+#indicators{pointer-events:none;user-select:none;isolation:isolate;--margin:max(1.57rem,env(safe-area-inset-left));--ceil:max(1.46rem,env(safe-area-inset-top))}
+#indicators button{pointer-events:auto;color:var(--paper);text-shadow:0 1px 3px rgba(0,0,0,.54)}
+#indicators .tool,#indicators .where,.prompt,.stick,.talk,.tracking,.hintStrip{background:rgb(12 22 22 / .69);border:1px solid rgb(255 252 235 / .22);box-shadow:0 1px 9px rgb(0 0 0 / .08);backdrop-filter:blur(7px)}
+#indicators button:hover{background:rgb(15 29 30 / .84);color:var(--amber)}
+#indicators.clear>:not(.controlStrip),#indicators.clear .controlStrip>button:not(:last-child){display:none}
+#indicators.clear:not(.touch) .controlStrip{display:none}
+.controlStrip,.wayName,.touchButtons,.choices,.hintStrip,.tracking,.talk,.stick{position:absolute;display:flex;align-items:center}
+.wayName{left:var(--margin);top:var(--ceil)}
+#indicators .where{height:2.8rem;border-radius:2rem;font-size:1rem;letter-spacing:.012em;padding:.2rem 3.21rem .2rem 1.06rem;gap:.635rem}
+.where svg,.toTarget{color:var(--amber)}
+#indicators kbd{color:var(--paper);background:rgb(255 249 226 / .09);border:1px solid rgb(255 249 226 / .37);box-shadow:none;font:540 .815rem/1.62 -apple-system,BlinkMacSystemFont,Arial,sans-serif;border-radius:5px;min-width:1.55rem;text-align:center;display:inline-block;padding:0 .31rem}
+#indicators .wayName kbd{position:absolute;right:1rem}
+.controlStrip{right:var(--margin);top:var(--ceil);gap:.48rem}
+#indicators .tool{min-width:2.8rem;height:2.8rem}
+.choices{left:50%;transform:translateX(-50%);bottom:max(9.6%,env(safe-area-inset-bottom));justify-content:center;gap:.47rem}
+.prompt{border-radius:.61rem;min-height:2.9rem;font-size:.97rem;padding:.43rem 1rem;white-space:normal}
+.hintStrip,.tracking{left:50%;transform:translateX(-50%);gap:1.08rem;bottom:var(--ceil);padding:.54rem 1rem;border-radius:.52rem;font-size:.85rem}
+.tracking{bottom:auto;top:var(--ceil);gap:.6rem;height:2.8rem;max-width:44vw;border-radius:2rem}
+.toTarget{display:flex;align-items:center;justify-content:center;font-style:normal;transition:transform .06s}
+.tipKey{display:flex;align-items:center;gap:.47rem;white-space:nowrap}
+.talk{bottom:22%;left:50%;transform:translateX(-50%);padding:1rem 1.54rem;gap:.3rem;font-size:1rem;line-height:1.6;max-width:42rem;width:max-content;flex-direction:column;border-radius:.6rem;text-align:center}
+.talk b{color:var(--amber);letter-spacing:.055em}
+.touchButtons{right:var(--margin);bottom:max(1.5rem,env(safe-area-inset-bottom));gap:.69rem}
+#indicators.touch .where{padding-right:1rem}
+#indicators.touch .touchButtons .tool{height:3.39rem;min-width:3.39rem}
+#indicators.touch .touchButtons .tool.up{height:4.21rem;min-width:4.21rem}
+#indicators .fast{color:var(--amber);border-color:var(--amber);background:rgb(25 41 42 / .93)}
+.touch .choices{right:var(--margin);left:auto;transform:none;bottom:calc(max(1.5rem,env(safe-area-inset-bottom)) + 5.51rem);flex-direction:column}
+.stick{width:7.15rem;height:7.15rem;transform:translate(-50%,-50%);border-radius:50%;justify-content:center;background:rgb(12 22 22 / .29);border-color:rgb(255 255 255 / .5)}
+.thumbPad{border-radius:50%;width:3.09rem;height:3.09rem;background:rgb(253 248 229 / .83);box-shadow:0 2px 6px rgb(0 0 0 / .26)}
+@media(max-width:980px){
+  #indicators{--margin:max(.9rem,env(safe-area-inset-left));--ceil:max(.9rem,env(safe-area-inset-top))}
+  .tracking{top:calc(3.12rem + var(--ceil));max-width:80vw;height:2.24rem;font-size:.81rem}
+  .talk{width:min(86%,31rem);bottom:auto;top:23%;padding:.5rem .94rem;font-size:.94rem}
+  .controlStrip{gap:.35rem}
+  .touch .hintStrip{bottom:32%;text-align:center;width:max-content;max-width:82vw}
+}
+@media(max-width:640px),(max-height:450px){
+  #indicators .tool{min-width:2.42rem;height:2.42rem}
+  #indicators .where{height:2.42rem;max-width:calc(100vw - 13.05rem);padding:0 .7rem;gap:.45rem;font-size:.84rem}
+  .where span{overflow:hidden;text-overflow:ellipsis}
+  #indicators .wayName kbd{display:none}
+  .choices{flex-direction:column}
+  .prompt{max-width:min(72vw,18rem);font-size:.86rem}
+  .hintStrip{gap:.6rem;white-space:normal;max-width:90vw}
+  .hintStrip .tipKey:nth-of-type(n+3){display:none}
+  .touch .hintStrip{bottom:27%;padding:.46rem .65rem}
+  .touch .talk{max-width:63vw;top:26%}
+  .touch .choices{bottom:calc(max(.7rem,env(safe-area-inset-bottom)) + 4.6rem);align-items:flex-end}
+  #indicators.touch .touchButtons .tool{height:2.91rem;min-width:2.91rem}
+  #indicators.touch .touchButtons .tool.up{height:3.58rem;min-width:3.58rem}
+  .touchButtons{bottom:max(.78rem,env(safe-area-inset-bottom));gap:.46rem}
+}
+
+#indicators .whistle{position:absolute;bottom:var(--ceil);left:var(--margin)}
+#indicators:not(.touch) .whistle{border-radius:1.8rem;gap:.6rem;padding:0 .91rem}
+#indicators .touchButtons .avoid,#indicators .touchButtons .strike{display:none}
+#indicators.fighting.touch .touchButtons .avoid,#indicators.fighting.touch .touchButtons .strike{display:flex}
+#indicators.fighting.touch .touchButtons .strike{min-width:4rem;height:4rem;color:var(--amber);border-color:var(--amber)}
+#indicators.fighting.touch .touchButtons .tool:first-child{display:none}
+#indicators.touch .whistle{height:3.35rem;min-width:3.35rem;bottom:max(1.45rem,env(safe-area-inset-bottom))}
+#indicators.touch .armBadge{inset:auto auto max(1.45rem,env(safe-area-inset-bottom)) calc(var(--margin) + 3.94rem)}
+#indicators.touch.fighting .armBadge{left:var(--margin)}
+.touch .choices{max-width:min(75vw,24rem)}
+@media(max-width:640px),(max-height:450px) {
+  #indicators.touch .whistle,#indicators.touch .armBadge{min-width:2.92rem;height:2.92rem;bottom:max(.85rem,env(safe-area-inset-bottom))}
+  #indicators.touch .armBadge{left:calc(var(--margin) + 3.28rem);padding:0 .45rem}
+  #indicators.touch .armBadge i{width:1.91rem}
+  #indicators.fighting.touch .touchButtons .strike{min-width:3.52rem;height:3.52rem}
+}
+
+#game.inWorld #notice{top:auto;bottom:max(1.3rem,env(safe-area-inset-bottom));max-width:min(57vw,40rem);width:max-content}
+#game.inWorld:has(.hintStrip:not([hidden])) #notice{bottom:calc(4rem + var(--ceil,1.2rem))}
+#game.inWorld:has(.touch) #notice{top:4.4rem;bottom:auto;font-size:.88rem;max-width:72vw}
+#game.inWorld:has(.touch .tracking:not([hidden])) #notice{top:7.1rem}
+#game.inWorld:has(#indicators.clear) #notice{display:none}
+@media(max-width:740px){
+  #game.inWorld #notice{bottom:auto;top:4.1rem}
+  #game.inWorld:has(.tracking:not([hidden])) #notice{top:6.43rem}
+}
+
+
+#game #indicators.touch .armBadge{right:auto;bottom:max(1.45rem,env(safe-area-inset-bottom))}
+@media(max-width:640px),(max-height:450px){
+  #game #indicators.touch .armBadge{bottom:max(.85rem,env(safe-area-inset-bottom));min-width:2.92rem;height:2.92rem}
+}

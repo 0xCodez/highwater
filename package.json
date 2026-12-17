@@ -1,0 +1,26 @@
+{
+  "name": "highwater",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A third-person journey from Lower Works to the glass towers of Meridian.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "prebuild": "node scripts/check.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node scripts/check.mjs && node --test scripts/*.test.mjs",
+    "test:browser": "node scripts/smoke.mjs",
+    "assets": "node scripts/manifest.mjs"
+  },
+  "engines": {
+    "node": "^22.12.0 || >=24"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "vite": "8.4.3"
+  }
+}
